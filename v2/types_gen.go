@@ -946,7 +946,7 @@ type MessageTemplateSent struct {
 type Pagination struct {
 	NextCursor *string `json:"next_cursor"` // null quando não há próxima página
 	PageSize   int     `json:"page_size"`
-	Total      int64   `json:"total"` // total de itens do filtro
+	Total      *int64  `json:"total"` // total de itens do filtro; só na primeira página (null nas seguintes)
 }
 
 // Problem é o corpo de erro da v2: RFC 9457 (Problem Details), Content-Type

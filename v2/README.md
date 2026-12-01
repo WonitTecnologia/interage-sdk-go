@@ -84,7 +84,8 @@ e em [docs.wonit.cloud](https://docs.wonit.cloud/api-docs).
 
 ## Paginação
 
-`List` devolve uma página (`Items`, `NextCursor`, `Total`). `All` percorre todas, pedindo a
+`List` devolve uma página (`Items`, `NextCursor`, `Total`). `Total` só vem na primeira página
+(`nil` nas seguintes), e `NextCursor` só vem quando há mais itens. `All` percorre todas, pedindo a
 próxima só quando a anterior acaba. Para no primeiro erro, que vem como o último par:
 
 ```go
@@ -96,7 +97,20 @@ for contato, err := range cli.Contacts.All(ctx, interage.ListContactsParams{Phon
 }
 ```
 
-Para controlar a paginação à mão, passe `Paging{PageSize: 100, Cursor: pagina.NextCursor}`.
+Para controlar a paginação à mão, passe `Paging{PageSize: 100, Cursor: pagina.NextCursor}` com
+os mesmos filtros e a mesma ordenação da página anterior: o cursor só vale na consulta que o gerou
+(com outro filtro, a API responde 400 no campo `cursor`).
+
+## Ordenação
+
+As listas de cadastro (ramais, contatos, usuários, filas, instâncias, templates e campanhas)
+aceitam `Sorting`; os campos de cada uma estão no comentário do parâmetro:
+
+```go
+pagina, err := cli.Contacts.List(ctx, interage.ListContactsParams{
+	Sorting: interage.Sorting{Sort: "created_at", Order: "desc"},
+})
+```
 
 ## Erros
 

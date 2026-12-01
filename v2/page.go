@@ -10,7 +10,8 @@ type Page[T any] struct {
 	Items      []T
 	NextCursor *string
 	PageSize   int
-	Total      int64 // total de itens do filtro
+	// Total: total de itens do filtro. Só vem na primeira página (nil nas seguintes).
+	Total *int64
 }
 
 // HasNext informa se há próxima página.

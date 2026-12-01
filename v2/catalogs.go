@@ -14,6 +14,8 @@ type ListInstancesParams struct {
 	ChannelType string `query:"channel_type"`
 	// Active: só as ativas (true) ou só as inativas (false); nil = todas.
 	Active *bool `query:"active"`
+	// Sorting: Sort = name (padrão), source ou channel_type; Order = asc ou desc.
+	Sorting
 	Paging
 }
 
@@ -42,6 +44,8 @@ type ListTemplatesParams struct {
 	Category string `query:"category"`
 	// Type: tipo do template (ex.: TEXT, IMAGE).
 	Type string `query:"type"`
+	// Sorting: Sort = name (padrão), category ou status; Order = asc ou desc.
+	Sorting
 	Paging
 }
 
@@ -66,6 +70,8 @@ type ListQueuesParams struct {
 	// Channel: chat ou voice.
 	Channel string `query:"channel"`
 	Active  *bool  `query:"active"`
+	// Sorting: Sort = name (padrão); Order = asc ou desc.
+	Sorting
 	Paging
 }
 
@@ -94,6 +100,8 @@ type ListUsersParams struct {
 	VoiceStatus string `query:"voice_status"`
 	// QueueID: fila de chat ou de voz (GET /queues).
 	QueueID string `query:"queue_id"`
+	// Sorting: Sort = name (padrão) ou email; Order = asc ou desc.
+	Sorting
 	Paging
 }
 

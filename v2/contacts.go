@@ -18,6 +18,8 @@ type ListContactsParams struct {
 	Phone string `query:"phone"`
 	// Group: id do grupo de contatos.
 	Group int `query:"group"`
+	// Sorting: Sort = name (padrão) ou created_at; Order = asc ou desc.
+	Sorting
 	Paging
 }
 

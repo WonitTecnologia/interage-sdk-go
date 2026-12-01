@@ -15,6 +15,8 @@ type ListExtensionsParams struct {
 	Search string `query:"search"`
 	// Status: offline, in_call, dnd ou online.
 	Status string `query:"status"`
+	// Sorting: Sort = number (padrão) ou name; Order = asc ou desc.
+	Sorting
 	Paging
 }
 

@@ -20,6 +20,8 @@ type ListCampaignsParams struct {
 	Status string `query:"status"`
 	// Search: nome ou id.
 	Search string `query:"search"`
+	// Sorting: Sort = created_at (padrão, decrescente) ou name; Order = asc ou desc.
+	Sorting
 	Paging
 }
 

@@ -15,6 +15,16 @@ type Paging struct {
 	Cursor string `query:"cursor"`
 }
 
+// Sorting é a ordenação das listas de cadastro (ramais, contatos, usuários, filas, instâncias,
+// templates e campanhas). Os campos aceitos estão em cada lista; vazio = a ordem padrão. Ao
+// paginar, mantenha a mesma ordenação: o cursor só vale na consulta que o gerou.
+type Sorting struct {
+	// Sort: o campo da ordenação.
+	Sort string `query:"sort"`
+	// Order: asc ou desc; vazio = a direção padrão da lista (com Sort, crescente).
+	Order string `query:"order"`
+}
+
 // montarQuery converte um struct de filtro (campos com a tag query) na query string. Valor
 // zero não vai: string vazia, 0, ponteiro nil e time.Time zero.
 func montarQuery(filtro any) url.Values {
