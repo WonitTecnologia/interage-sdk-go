@@ -28,7 +28,7 @@ import (
 )
 
 // Version é a versão do SDK, enviada no User-Agent (interage-sdk-go/<Version>).
-const Version = "2.0.0"
+const Version = "2.1.0"
 
 // Options configura o cliente. Todos os campos são opcionais.
 type Options struct {
