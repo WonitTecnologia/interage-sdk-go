@@ -66,7 +66,8 @@ type Call struct {
 	Recording       CallRecording `json:"recording"`
 }
 
-// CallAgent é o ramal que atendeu.
+// CallAgent é o ramal que atendeu. Na chamada em curso, quem está com ela agora (o que
+// recebeu a transferência); name é o nome cadastrado do ramal.
 type CallAgent struct {
 	Extension  string     `json:"extension"`
 	Name       *string    `json:"name"`
@@ -214,6 +215,17 @@ type CampaignContactConversation struct {
 	Protocol string `json:"protocol"`
 }
 
+// CampaignContactInput é um contato da campanha.
+type CampaignContactInput struct {
+	// Telefone com DDI (55...).
+	Phone string `json:"phone"`
+	// Nome do contato novo. Contato já cadastrado não é alterado.
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	// Valores do template para este contato, na ordem ({{1}}, {{2}}...). Em todos os contatos ou em nenhum; sem eles, valem template.params ou o mapeamento do template.
+	Variables []string `json:"variables"`
+}
+
 // CampaignContactRef é o contato do envio.
 type CampaignContactRef struct {
 	// id do contato (GET /contacts/{id}).
@@ -233,8 +245,7 @@ type CampaignCounts struct {
 	Failed    int `json:"failed"`
 }
 
-// CampaignCreateRequest é a criação: JSON (contatos de grupos) ou a parte `campaign` do multipart
-// (contatos do CSV na parte `file`).
+// CampaignCreateRequest é a criação: os contatos vêm em contacts ou de group_ids.
 type CampaignCreateRequest struct {
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
@@ -246,20 +257,19 @@ type CampaignCreateRequest struct {
 	// Limite do disparo, depois de start_at. Vazio = até concluir.
 	EndAt     *string `json:"end_at"`
 	AutoStart *bool   `json:"auto_start"`
-	// Grupos de contatos (ids de grupo, os de GET /contacts), quando os contatos não vêm de CSV. Até 20.
-	GroupIDs []int32 `json:"group_ids"`
-	// Com CSV, obrigatório: o que fazer com o contato que já existe — ignore (mantém), overwrite (sobrescreve nome, e-mail e empresa) ou update_empty (preenche só o vazio).
-	// Valores: ignore, overwrite, update_empty.
-	CollisionPolicy string            `json:"collision_policy"`
-	Reply           *CampaignReply    `json:"reply"`
-	Settings        *CampaignSettings `json:"settings"`
+	// Quem recebe: até 10.000 contatos, cada um com os valores do template. Use contacts ou group_ids.
+	Contacts []CampaignContactInput `json:"contacts"`
+	// Grupos de contatos já cadastrados (ids de grupo, os de GET /contacts), no lugar de contacts. Até 20.
+	GroupIDs []int32           `json:"group_ids"`
+	Reply    *CampaignReply    `json:"reply"`
+	Settings *CampaignSettings `json:"settings"`
 }
 
 // CampaignCreateRequestTemplate é o template da campanha.
 type CampaignCreateRequestTemplate struct {
 	// id do template (GET /templates), aprovado, da instância.
 	ID string `json:"id"`
-	// Valores das variáveis, iguais para todos os contatos. Sem eles, os valores vêm dos dados do contato (colunas do CSV) pelo mapeamento do template.
+	// Valores das variáveis, iguais para todos os contatos. Sem eles, valem os variables de cada contato ou, sem esses, os dados do contato pelo mapeamento do template.
 	Params []string `json:"params"`
 }
 
@@ -279,13 +289,26 @@ type CampaignDispatchPeriod struct {
 
 // CampaignImport é o processamento dos contatos.
 type CampaignImport struct {
-	// Nome do CSV, ou "Grupos de contatos: …" quando os contatos vieram de grupos.
-	FileName      string  `json:"file_name"`
+	// De onde vieram os contatos: contacts (a lista do pedido), groups (grupos de contatos), file (CSV) ou conditions — os dois últimos, de campanhas criadas no painel.
+	// Valores: contacts, groups, file, conditions.
+	Source string `json:"source"`
+	// pending, processing, done ou failed.
+	// Valores: pending, processing, done, failed.
 	Status        string  `json:"status"`
 	TotalRows     int     `json:"total_rows"`
 	ProcessedRows int     `json:"processed_rows"`
 	FailedRows    int     `json:"failed_rows"`
 	Error         *string `json:"error"`
+	// Contatos que ficaram de fora (telefone inválido, repetido...), até 1.000.
+	Rejected []CampaignRejectedContact `json:"rejected"`
+}
+
+// CampaignRejectedContact é um contato que a importação não incluiu.
+type CampaignRejectedContact struct {
+	// Índice do contato em contacts (a partir de 0). Em campanhas de grupos, a posição na lista dos grupos (a partir de 1).
+	Index  int    `json:"index"`
+	Phone  string `json:"phone,omitempty"`
+	Reason string `json:"reason"`
 }
 
 // CampaignReply é como a resposta do contato é contada.

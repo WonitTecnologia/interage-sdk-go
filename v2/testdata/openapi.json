@@ -671,6 +671,36 @@
             },
             "type": "object"
         },
+        "CampaignContactInput": {
+            "properties": {
+                "email": {
+                    "example": "maria@exemplo.com",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Nome do contato novo. Contato já cadastrado não é alterado.",
+                    "example": "Maria",
+                    "type": "string"
+                },
+                "phone": {
+                    "description": "Telefone com DDI (55...).",
+                    "example": "5547999990001",
+                    "type": "string"
+                },
+                "variables": {
+                    "description": "Valores do template para este contato, na ordem ({{1}}, {{2}}...). Em todos os contatos ou em nenhum; sem eles, valem template.params ou o mapeamento do template.",
+                    "example": [
+                        "Maria",
+                        "20/12 às 08:30"
+                    ],
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
         "CampaignContactListResponse": {
             "properties": {
                 "data": {
@@ -739,15 +769,12 @@
                     "example": true,
                     "type": "boolean"
                 },
-                "collision_policy": {
-                    "description": "Com CSV, obrigatório: o que fazer com o contato que já existe — ignore (mantém), overwrite (sobrescreve nome, e-mail e empresa) ou update_empty (preenche só o vazio).",
-                    "enum": [
-                        "ignore",
-                        "overwrite",
-                        "update_empty"
-                    ],
-                    "example": "ignore",
-                    "type": "string"
+                "contacts": {
+                    "description": "Quem recebe: até 10.000 contatos, cada um com os valores do template. Use contacts ou group_ids.",
+                    "items": {
+                        "$ref": "#/definitions/CampaignContactInput"
+                    },
+                    "type": "array"
                 },
                 "description": {
                     "example": "Aviso de ofertas",
@@ -758,7 +785,7 @@
                     "type": "string"
                 },
                 "group_ids": {
-                    "description": "Grupos de contatos (ids de grupo, os de GET /contacts), quando os contatos não vêm de CSV. Até 20.",
+                    "description": "Grupos de contatos já cadastrados (ids de grupo, os de GET /contacts), no lugar de contacts. Até 20.",
                     "example": [
                         3,
                         5
@@ -802,7 +829,7 @@
                     "type": "string"
                 },
                 "params": {
-                    "description": "Valores das variáveis, iguais para todos os contatos. Sem eles, os valores vêm dos dados do contato (colunas do CSV) pelo mapeamento do template.",
+                    "description": "Valores das variáveis, iguais para todos os contatos. Sem eles, valem os variables de cada contato ou, sem esses, os dados do contato pelo mapeamento do template.",
                     "example": [
                         "Maria",
                         "20/11"
@@ -914,21 +941,41 @@
                     "example": 5,
                     "type": "integer"
                 },
-                "file_name": {
-                    "description": "Nome do CSV, ou \"Grupos de contatos: …\" quando os contatos vieram de grupos.",
-                    "example": "contatos.csv",
-                    "type": "string"
-                },
                 "processed_rows": {
-                    "example": 6830,
+                    "example": 95,
                     "type": "integer"
                 },
+                "rejected": {
+                    "description": "Contatos que ficaram de fora (telefone inválido, repetido...), até 1.000.",
+                    "items": {
+                        "$ref": "#/definitions/CampaignRejectedContact"
+                    },
+                    "type": "array"
+                },
+                "source": {
+                    "description": "De onde vieram os contatos: contacts (a lista do pedido), groups (grupos de contatos), file (CSV) ou conditions — os dois últimos, de campanhas criadas no painel.",
+                    "enum": [
+                        "contacts",
+                        "groups",
+                        "file",
+                        "conditions"
+                    ],
+                    "example": "contacts",
+                    "type": "string"
+                },
                 "status": {
-                    "example": "completed",
+                    "description": "pending, processing, done ou failed.",
+                    "enum": [
+                        "pending",
+                        "processing",
+                        "done",
+                        "failed"
+                    ],
+                    "example": "done",
                     "type": "string"
                 },
                 "total_rows": {
-                    "example": 6830,
+                    "example": 100,
                     "type": "integer"
                 }
             },
@@ -944,6 +991,24 @@
                 },
                 "pagination": {
                     "$ref": "#/definitions/Pagination"
+                }
+            },
+            "type": "object"
+        },
+        "CampaignRejectedContact": {
+            "properties": {
+                "index": {
+                    "description": "Índice do contato em contacts (a partir de 0). Em campanhas de grupos, a posição na lista dos grupos (a partir de 1).",
+                    "example": 7,
+                    "type": "integer"
+                },
+                "phone": {
+                    "example": "123",
+                    "type": "string"
+                },
+                "reason": {
+                    "example": "telefone inválido",
+                    "type": "string"
                 }
             },
             "type": "object"
@@ -3248,7 +3313,7 @@
             "properties": {
                 "next_cursor": {
                     "description": "null quando não há próxima página",
-                    "example": "eyJ2IjoxLCJrIjoiMTAxMCJ9",
+                    "example": "eyJ2IjoyLCJxIjoiLi4uIiwiayI6IjEwMTAifQ",
                     "type": "string"
                 },
                 "page_size": {
@@ -3256,7 +3321,7 @@
                     "type": "integer"
                 },
                 "total": {
-                    "description": "total de itens do filtro",
+                    "description": "total de itens do filtro; só na primeira página (null nas seguintes)",
                     "example": 120,
                     "type": "integer"
                 }
@@ -4268,7 +4333,7 @@
     },
     "info": {
         "contact": {},
-        "description": "API pública da plataforma Interage, versão 2. Caminhos, campos, valores e códigos de erro são em inglês; os textos para pessoas (`title`, `detail` e `message` de `errors`) são em português.\n\n## Autenticação\n\nUse um token **da v2** (escolha a versão ao criar o token em Admin › Configurações › API Tokens). O token da v1 não acessa a v2, e o da v2 não acessa a v1: a outra versão responde **403** `TOKEN_VERSION_MISMATCH`. O formato do token é o mesmo (`sk_...`).\n\nO token é aceito de três formas:\n\n- header `Authorization: Bearer sk_\u003cvalor\u003e` — a forma recomendada;\n- header `X-API-Key: sk_\u003cvalor\u003e`;\n- parâmetro de URL `?token=sk_\u003cvalor\u003e` — **só no click to call** (`POST /api/public/v2/calls`), que aceita também os parâmetros na URL, para ferramentas que só configuram uma URL; nas demais rotas responde 401 `TOKEN_IN_QUERY_NOT_ALLOWED`. Token na URL fica em logs e no histórico: use um token liberado **só** para essa rota e prefira os headers sempre que puder.\n\nO esquema `Authorization: Token` é da v1 e não vale na v2. O token da API não é o login do painel: `Bearer` com outro valor que não `sk_...` responde 401. Enviar o token por mais de uma forma com valores diferentes responde 400 `TOKEN_CONFLICT`.\n\nPara conferir o token, chame `GET /api/public/v2`: a rota é sempre liberada para um token da v2 válido e devolve o domínio do cliente, o token, os módulos, os limites de uso e as permissões dele.\n\n## Envelope das respostas\n\nSucesso:\n\n```json\n{\"data\": { ... }}\n```\n\nListas paginadas trazem também `pagination`: `{\"data\": [ ... ], \"pagination\": { ... }}`.\n\nErro — em todas as rotas da v2, inclusive nas recusas de autenticação, permissão e limite — segue a RFC 9457 (Problem Details), com `Content-Type: application/problem+json`:\n\n```json\n{\"title\": \"Token expirado\", \"status\": 401, \"detail\": \"token expirado\", \"code\": \"TOKEN_EXPIRED\"}\n```\n\n- `code` é estável e é por ele que a integração deve decidir; `title` e `detail` são textos para pessoas e podem mudar.\n- `status` repete o status HTTP. Não há `type`: vale o padrão da RFC (`about:blank`).\n- Alguns códigos trazem membros a mais no primeiro nível (ex.: `retry_after_seconds`, `action`, `module`) — ver a tabela abaixo.\n- Na validação (`VALIDATION_ERROR`), `errors` lista **todos** os campos recusados de uma vez, cada um com `field` (o parâmetro ou o caminho no corpo, ex.: `sip.transport`) e `message`. Com um campo só, `detail` é a mensagem dele; com vários, um resumo:\n\n```json\n{\"title\": \"Requisição inválida\", \"status\": 400, \"detail\": \"2 campos inválidos: veja errors.\", \"code\": \"VALIDATION_ERROR\",\n\"errors\": [{\"field\": \"page_size\", \"message\": \"page_size deve ser um número de 1 a 100.\"}, {\"field\": \"direction\", \"message\": \"direction inválido. Use inbound, outbound ou internal.\"}]}\n```\n\nRecusa do corpo inteiro (JSON inválido, corpo vazio onde é obrigatório) sai sem `errors`, só com `detail`.\n\n## Datas e horários\n\nToda data e hora da resposta vem em ISO 8601 no **fuso do cliente** (o configurado na central), com o deslocamento explícito — ex.: `2026-11-14T10:02:11-03:00`. Os parâmetros de período (`from`, `to`) exigem o fuso na própria data.\n\n## Códigos de erro\n\n| HTTP | code | Quando |\n|---|---|---|\n| 400 | `VALIDATION_ERROR` | Parâmetros ou corpo inválidos. `errors`: um item por campo (`field`, `message`). |\n| 400 | `TOKEN_CONFLICT` | Token enviado por mais de uma forma, com valores diferentes. |\n| 401 | `TOKEN_MISSING` | Nenhum token enviado. |\n| 401 | `TOKEN_INVALID` | Token inexistente. |\n| 401 | `TOKEN_EXPIRED` | Token expirado. Renove a expiração na tela de tokens. |\n| 401 | `TOKEN_REVOKED` | Token revogado. Crie outro token. |\n| 401 | `TOKEN_IN_QUERY_NOT_ALLOWED` | Token na URL (?token=) numa rota que não aceita: use o header Authorization: Bearer. |\n| 403 | `TOKEN_VERSION_MISMATCH` | Token da v1 chamando a v2. Membros `token_version` e `route_version`. |\n| 403 | `ROUTE_NOT_ALLOWED` | Rota não liberada nas permissões do token. |\n| 403 | `ACTION_NOT_ALLOWED` | Rota liberada, sem a ação que ela exige. Membro `action`: `read`, `list`, `create`, `update` ou `delete`. |\n| 403 | `TENANT_INACTIVE` | Cliente desativado. |\n| 403 | `MODULE_NOT_LICENSED` | Módulo da rota não licenciado, ou filtro de um canal sem licença (`channel` de `/queues`, filtros de canal de `/users`). Membro `module`: `pabx`, `chat` ou `campanhas`. |\n| 404 | `NOT_FOUND` | Rota ou registro não encontrado. |\n| 404 | `RECORDING_NOT_FOUND` | A ligação existe, mas não tem gravação disponível. |\n| 404 | `FILE_NOT_FOUND` | A mensagem existe, mas não tem arquivo guardado (sem mídia, ou mídia por link externo: use `media.url`). |\n| 405 | `METHOD_NOT_ALLOWED` | Método HTTP não aceito na rota. |\n| 429 | `RATE_LIMIT_EXCEEDED` | Cota do cliente excedida. Membro `retry_after_seconds`. |\n| 429 | `IP_RATE_LIMIT_EXCEEDED` | Teto do IP de origem excedido. Membro `retry_after_seconds`. |\n| 429 | `TOO_MANY_INVALID_TOKENS` | Muitas tentativas com token inexistente a partir do IP. Membro `retry_after_seconds`. |\n| 410 | `RECORDING_ARCHIVED` | A gravação foi removida pela política de retenção e não volta. |\n| 410 | `FILE_ARCHIVED` | O arquivo da mensagem foi removido pela política de retenção e não volta. |\n| 409 | `LICENSE_LIMIT_REACHED` | Limite da licença atingido (ramais, campanhas ativas). Membros `limit` e `current`. |\n| 409 | `EXTENSION_ALREADY_EXISTS` | Já existe ramal (ou fila) com esse número. |\n| 409 | `EXTENSION_IN_USE` | Ramal vinculado a um usuário: exclua com `force=true` para desfazer o vínculo junto. Membro `user`. |\n| 409 | `CONVERSATION_ALREADY_ACTIVE` | Já existe conversa em andamento com o número, na instância. Membro `protocol`. |\n| 409 | `IDEMPOTENCY_IN_PROGRESS` | Outra requisição com a mesma `Idempotency-Key` ainda está criando. |\n| 409 | `CAMPAIGN_STATUS_CHANGED` | A campanha mudou de status durante a requisição. |\n| 409 | `SEND_IN_PROGRESS` | Outro envio para o mesmo número, pela mesma instância, ainda não terminou. |\n| 409 | `CONVERSATION_FINISHED` | A conversa já foi encerrada: não pode ser encerrada nem transferida. |\n| 409 | `CONTACT_ALREADY_EXISTS` | Uma identidade ou o CPF já está em outro contato. Membros `field` (o campo do pedido) e `contact_id` (o contato que já tem o dado). |\n| 409 | `EXTENSION_BUSY` | Ramal em ligação, ou ainda tocando por outro click to call (até 35 s; membro `retry_after_seconds`). |\n| 413 | `PAYLOAD_TOO_LARGE` | Corpo da requisição acima do limite: 2 MB (20 MB de arquivo na criação de campanha). |\n| 422 | `IDEMPOTENCY_KEY_REUSED` | A `Idempotency-Key` já foi usada com outro conteúdo. |\n| 422 | `INVALID_CAMPAIGN_STATUS` | A ação não vale no status atual da campanha. Membro `campaign_status`. |\n| 422 | `SESSION_WINDOW_EXPIRED` | O contato não escreve há mais de 24 horas: o WhatsApp só aceita template. |\n| 422 | `CHANNEL_NOT_SUPPORTED` | A API envia mensagem livre só em conversa de WhatsApp. |\n| 422 | `INSTANCE_INACTIVE` | A instância da conversa foi desativada ou removida. |\n| 422 | `CONVERSATION_IN_COEX` | A conversa é atendida pelo app WhatsApp Business no celular (coexistência) e não pode ser transferida. |\n| 422 | `EXTENSION_OFFLINE` | Ramal sem aparelho registrado: não há onde tocar. |\n| 422 | `DND_NOT_ALLOWED` | O ramal não tem o recurso Não perturbe: ligar o DND é recusado (desligar sempre vale). |\n| 422 | `FORWARDING_NOT_ALLOWED` | Os recursos de desvio do ramal (só interno, só externo) não permitem esse destino. |\n| 500 | `INTERNAL_ERROR` | Erro inesperado. |\n| 502 | `PROVIDER_REJECTED` | O provedor do canal não aceitou o envio. Membros `error` e, quando a mensagem ficou gravada, `protocol` e `message_id`. |\n| 503 | `PROVIDER_UNAVAILABLE` | Falha de comunicação com o provedor do canal (sem resposta, tempo esgotado): o envio não foi confirmado e pode ter chegado ao contato. Mesmos membros do `PROVIDER_REJECTED`; consulte a mensagem, quando houver `message_id`, antes de repetir. |\n| 503 | `SERVICE_UNAVAILABLE` | Serviço temporariamente indisponível; a requisição pode ser repetida. Membro `retry_after_seconds`. |\n\nTodo 429 e 503 vem com o header `Retry-After` (segundos). Aguarde esse tempo antes de repetir.\n\n## Listas e paginação\n\nAs listas da v2 paginam **só por cursor**:\n\n```json\n{\"data\": [ ... ], \"pagination\": {\"next_cursor\": \"eyJ2Ijox...\", \"page_size\": 50, \"total\": 120}}\n```\n\n- `page_size`: itens por página, de 1 a 100 (padrão 50);\n- `cursor`: o `pagination.next_cursor` da página anterior, repassado sem alterar (é opaco). Na primeira página, não envie;\n- `next_cursor` **null** indica que não há mais páginas;\n- `total`: total de itens do filtro, sem o cursor.\n\nPara ler tudo, repita a chamada com o mesmo filtro e o `cursor` recebido até `next_cursor` vir null. `page_size` fora do intervalo ou cursor que não veio da API respondem 400 `VALIDATION_ERROR` com o campo em `errors`. A ordem de cada lista é estável (nos ramais, pelo número: os mais curtos primeiro, depois em ordem crescente).\n\n## Limites de uso\n\nNa v2 há **uma cota só**, do **cliente (tenant)**, para todas as rotas: somam todos os tokens do cliente e também a cota padrão da v1 (o mesmo balde). Criar outro token não aumenta a cota. Ela se recompõe de forma contínua — quem a esgota volta a ser atendido em poucos segundos, sem esperar a janela inteira. `GET /api/public/v2` informa o valor em vigor em `rate_limit` (`limit` e `window_seconds`).\n\n**O que consome a cota:** toda requisição com um token da v2 reconhecido — inclusive as recusadas com 403 (rota ou ação não liberada, módulo não licenciado, cliente desativado, token de outra versão). Com a cota esgotada, a resposta é **429** `RATE_LIMIT_EXCEEDED` no lugar do 403.\n\nHá também um teto por **IP de origem** (janela fixa), bem acima da cota de um cliente, que soma todas as requisições do IP, inclusive as recusadas e as de rota inexistente. Além dele, 20 tentativas por minuto com token inexistente bloqueiam o IP até a janela fechar (429 `TOO_MANY_INVALID_TOKENS`).\n\n### Headers de limite\n\nToda resposta da v2 traz:\n\n| Header | Significado |\n|---|---|\n| `X-RateLimit-Limit` | Tamanho da cota do escopo. |\n| `X-RateLimit-Remaining` | Requisições disponíveis agora no escopo. |\n| `X-RateLimit-Reset` | Segundos (inteiros, arredondados para cima) até a cota do cliente ficar cheia de novo, ou até a janela do IP fechar. |\n| `X-RateLimit-Scope` | `tenant` ou `ip`. |\n\n- `tenant` — o token foi reconhecido (200, 403 e o 429 `RATE_LIMIT_EXCEEDED`): os valores são da cota do cliente.\n- `ip` — o cliente não foi identificado: token ausente, inválido, em conflito, na URL onde não é aceito, **expirado ou revogado** (um token que não vale mais não gasta a cota do cliente), os 429 por IP e o 404/405 de rota inexistente. Os valores são do teto do IP.\n\nO **503** `SERVICE_UNAVAILABLE` não traz os headers de limite. Se o controle de limites estiver fora do ar, as requisições são atendidas sem os headers.",
+        "description": "API pública da plataforma Interage, versão 2. Caminhos, campos, valores e códigos de erro são em inglês; os textos para pessoas (`title`, `detail` e `message` de `errors`) são em português.\n\n## Autenticação\n\nUse um token **da v2** (escolha a versão ao criar o token em Admin › Configurações › API Tokens). O token da v1 não acessa a v2, e o da v2 não acessa a v1: a outra versão responde **403** `TOKEN_VERSION_MISMATCH`. O formato do token é o mesmo (`sk_...`).\n\nO token é aceito de três formas:\n\n- header `Authorization: Bearer sk_\u003cvalor\u003e` — a forma recomendada;\n- header `X-API-Key: sk_\u003cvalor\u003e`;\n- parâmetro de URL `?token=sk_\u003cvalor\u003e` — **só no click to call** (`POST /api/public/v2/calls`), que aceita também os parâmetros na URL, para ferramentas que só configuram uma URL; nas demais rotas responde 401 `TOKEN_IN_QUERY_NOT_ALLOWED`. Token na URL fica em logs e no histórico: use um token liberado **só** para essa rota e prefira os headers sempre que puder.\n\nO esquema `Authorization: Token` é da v1 e não vale na v2. O token da API não é o login do painel: `Bearer` com outro valor que não `sk_...` responde 401. Enviar o token por mais de uma forma com valores diferentes responde 400 `TOKEN_CONFLICT`.\n\nPara conferir o token, chame `GET /api/public/v2`: a rota é sempre liberada para um token da v2 válido e devolve o domínio do cliente, o token, os módulos, os limites de uso e as permissões dele.\n\n## Envelope das respostas\n\nSucesso:\n\n```json\n{\"data\": { ... }}\n```\n\nListas paginadas trazem também `pagination`: `{\"data\": [ ... ], \"pagination\": { ... }}`.\n\nErro — em todas as rotas da v2, inclusive nas recusas de autenticação, permissão e limite — segue a RFC 9457 (Problem Details), com `Content-Type: application/problem+json`:\n\n```json\n{\"title\": \"Token expirado\", \"status\": 401, \"detail\": \"token expirado\", \"code\": \"TOKEN_EXPIRED\"}\n```\n\n- `code` é estável e é por ele que a integração deve decidir; `title` e `detail` são textos para pessoas e podem mudar.\n- `status` repete o status HTTP. Não há `type`: vale o padrão da RFC (`about:blank`).\n- Alguns códigos trazem membros a mais no primeiro nível (ex.: `retry_after_seconds`, `action`, `module`) — ver a tabela abaixo.\n- Na validação (`VALIDATION_ERROR`), `errors` lista **todos** os campos recusados de uma vez, cada um com `field` (o parâmetro ou o caminho no corpo, ex.: `sip.transport`) e `message`. Com um campo só, `detail` é a mensagem dele; com vários, um resumo:\n\n```json\n{\"title\": \"Requisição inválida\", \"status\": 400, \"detail\": \"2 campos inválidos: veja errors.\", \"code\": \"VALIDATION_ERROR\",\n\"errors\": [{\"field\": \"page_size\", \"message\": \"page_size deve ser um número de 1 a 100.\"}, {\"field\": \"direction\", \"message\": \"direction inválido. Use inbound, outbound ou internal.\"}]}\n```\n\nRecusa do corpo inteiro (JSON inválido, corpo vazio onde é obrigatório) sai sem `errors`, só com `detail`.\n\n## Datas e horários\n\nToda data e hora da resposta vem em ISO 8601 no **fuso do cliente** (o configurado na central), com o deslocamento explícito — ex.: `2026-11-14T10:02:11-03:00`. Os parâmetros de período (`from`, `to`) exigem o fuso na própria data.\n\n## Códigos de erro\n\n| HTTP | code | Quando |\n|---|---|---|\n| 400 | `VALIDATION_ERROR` | Parâmetros ou corpo inválidos. `errors`: um item por campo (`field`, `message`). |\n| 400 | `TOKEN_CONFLICT` | Token enviado por mais de uma forma, com valores diferentes. |\n| 401 | `TOKEN_MISSING` | Nenhum token enviado. |\n| 401 | `TOKEN_INVALID` | Token inexistente. |\n| 401 | `TOKEN_EXPIRED` | Token expirado. Renove a expiração na tela de tokens. |\n| 401 | `TOKEN_REVOKED` | Token revogado. Crie outro token. |\n| 401 | `TOKEN_IN_QUERY_NOT_ALLOWED` | Token na URL (?token=) numa rota que não aceita: use o header Authorization: Bearer. |\n| 403 | `TOKEN_VERSION_MISMATCH` | Token da v1 chamando a v2. Membros `token_version` e `route_version`. |\n| 403 | `ROUTE_NOT_ALLOWED` | Rota não liberada nas permissões do token. |\n| 403 | `ACTION_NOT_ALLOWED` | Rota liberada, sem a ação que ela exige. Membro `action`: `read`, `list`, `create`, `update` ou `delete`. |\n| 403 | `TENANT_INACTIVE` | Cliente desativado. |\n| 403 | `MODULE_NOT_LICENSED` | Módulo da rota não licenciado, ou filtro de um canal sem licença (`channel` de `/queues`, filtros de canal de `/users`). Membro `module`: `pabx`, `chat` ou `campanhas`. |\n| 404 | `NOT_FOUND` | Rota ou registro não encontrado. |\n| 404 | `RECORDING_NOT_FOUND` | A ligação existe, mas não tem gravação disponível. |\n| 404 | `FILE_NOT_FOUND` | A mensagem existe, mas não tem arquivo guardado (sem mídia, ou mídia por link externo: use `media.url`). |\n| 405 | `METHOD_NOT_ALLOWED` | Método HTTP não aceito na rota. |\n| 429 | `RATE_LIMIT_EXCEEDED` | Cota do cliente excedida. Membro `retry_after_seconds`. |\n| 429 | `IP_RATE_LIMIT_EXCEEDED` | Teto do IP de origem excedido. Membro `retry_after_seconds`. |\n| 429 | `TOO_MANY_INVALID_TOKENS` | Muitas tentativas com token inexistente a partir do IP. Membro `retry_after_seconds`. |\n| 410 | `RECORDING_ARCHIVED` | A gravação foi removida pela política de retenção e não volta. |\n| 410 | `FILE_ARCHIVED` | O arquivo da mensagem foi removido pela política de retenção e não volta. |\n| 409 | `LICENSE_LIMIT_REACHED` | Limite da licença atingido (ramais, campanhas ativas). Membros `limit` e `current`. |\n| 409 | `EXTENSION_ALREADY_EXISTS` | Já existe ramal (ou fila) com esse número. |\n| 409 | `EXTENSION_IN_USE` | Ramal vinculado a um usuário: exclua com `force=true` para desfazer o vínculo junto. Membro `user`. |\n| 409 | `CONVERSATION_ALREADY_ACTIVE` | Já existe conversa em andamento com o número, na instância. Membro `protocol`. |\n| 409 | `IDEMPOTENCY_IN_PROGRESS` | Outra requisição com a mesma `Idempotency-Key` ainda está criando. |\n| 409 | `CAMPAIGN_STATUS_CHANGED` | A campanha mudou de status durante a requisição. |\n| 409 | `SEND_IN_PROGRESS` | Outro envio para o mesmo número, pela mesma instância, ainda não terminou. |\n| 409 | `CONVERSATION_FINISHED` | A conversa já foi encerrada: não pode ser encerrada nem transferida. |\n| 409 | `CONTACT_ALREADY_EXISTS` | Uma identidade ou o CPF já está em outro contato. Membros `field` (o campo do pedido) e `contact_id` (o contato que já tem o dado). |\n| 409 | `EXTENSION_BUSY` | Ramal em ligação, ou ainda tocando por outro click to call (até 35 s; membro `retry_after_seconds`). |\n| 413 | `PAYLOAD_TOO_LARGE` | Corpo da requisição acima do limite: 2 MB (20 MB de arquivo na criação de campanha). |\n| 422 | `IDEMPOTENCY_KEY_REUSED` | A `Idempotency-Key` já foi usada com outro conteúdo. |\n| 422 | `INVALID_CAMPAIGN_STATUS` | A ação não vale no status atual da campanha. Membro `campaign_status`. |\n| 422 | `SESSION_WINDOW_EXPIRED` | O contato não escreve há mais de 24 horas: o WhatsApp só aceita template. |\n| 422 | `CHANNEL_NOT_SUPPORTED` | A API envia mensagem livre só em conversa de WhatsApp. |\n| 422 | `INSTANCE_INACTIVE` | A instância da conversa foi desativada ou removida. |\n| 422 | `CONVERSATION_IN_COEX` | A conversa é atendida pelo app WhatsApp Business no celular (coexistência) e não pode ser transferida. |\n| 422 | `EXTENSION_OFFLINE` | Ramal sem aparelho registrado: não há onde tocar. |\n| 422 | `DND_NOT_ALLOWED` | O ramal não tem o recurso Não perturbe: ligar o DND é recusado (desligar sempre vale). |\n| 422 | `FORWARDING_NOT_ALLOWED` | Os recursos de desvio do ramal (só interno, só externo) não permitem esse destino. |\n| 500 | `INTERNAL_ERROR` | Erro inesperado. |\n| 502 | `PROVIDER_REJECTED` | O provedor do canal não aceitou o envio. Membros `error` e, quando a mensagem ficou gravada, `protocol` e `message_id`. |\n| 503 | `PROVIDER_UNAVAILABLE` | Falha de comunicação com o provedor do canal (sem resposta, tempo esgotado): o envio não foi confirmado e pode ter chegado ao contato. Mesmos membros do `PROVIDER_REJECTED`; consulte a mensagem, quando houver `message_id`, antes de repetir. |\n| 503 | `SERVICE_UNAVAILABLE` | Serviço temporariamente indisponível; a requisição pode ser repetida. Membro `retry_after_seconds`. |\n\nTodo 429 e 503 vem com o header `Retry-After` (segundos). Aguarde esse tempo antes de repetir.\n\n## Listas e paginação\n\nAs listas da v2 paginam **só por cursor**:\n\n```json\n{\"data\": [ ... ], \"pagination\": {\"next_cursor\": \"eyJ2Ijox...\", \"page_size\": 50, \"total\": 120}}\n```\n\n- `page_size`: itens por página, de 1 a 100 (padrão 50);\n- `cursor`: o `pagination.next_cursor` da página anterior, repassado sem alterar (é opaco). Na primeira página, não envie;\n- `next_cursor` **null** indica que não há mais páginas (só vem quando há mesmo mais itens);\n- `total`: total de itens do filtro. Vem **só na primeira página**; nas seguintes, `null`.\n\nPara ler tudo, repita a chamada com **os mesmos filtros e a mesma ordenação** e o `cursor` recebido até `next_cursor` vir null — o `page_size` pode mudar. O cursor é preso à consulta que o gerou: usado com outro filtro, outra ordenação ou em outro recurso, responde 400 `VALIDATION_ERROR` no campo `cursor`, como o `page_size` fora do intervalo. A ordem de cada lista é estável (nos ramais, pelo número: os mais curtos primeiro, depois em ordem crescente).\n\n**Ordenação** (listas de cadastro: ramais, contatos, usuários, filas, instâncias, templates e campanhas): `sort` escolhe o campo, entre os aceitos pela lista (na descrição de cada uma), e `order` a direção, `asc` ou `desc`. Sem `sort`, vale a ordem padrão da lista. Os históricos (ligações, conversas, mensagens e contatos da campanha) têm ordem fixa.\n\n## Limites de uso\n\nNa v2 há **uma cota só**, do **cliente (tenant)**, para todas as rotas: somam todos os tokens do cliente e também a cota padrão da v1 (o mesmo balde). Criar outro token não aumenta a cota. Ela se recompõe de forma contínua — quem a esgota volta a ser atendido em poucos segundos, sem esperar a janela inteira. `GET /api/public/v2` informa o valor em vigor em `rate_limit` (`limit` e `window_seconds`).\n\n**O que consome a cota:** toda requisição com um token da v2 reconhecido — inclusive as recusadas com 403 (rota ou ação não liberada, módulo não licenciado, cliente desativado, token de outra versão). Com a cota esgotada, a resposta é **429** `RATE_LIMIT_EXCEEDED` no lugar do 403.\n\nHá também um teto por **IP de origem** (janela fixa), bem acima da cota de um cliente, que soma todas as requisições do IP, inclusive as recusadas e as de rota inexistente. Além dele, 20 tentativas por minuto com token inexistente bloqueiam o IP até a janela fechar (429 `TOO_MANY_INVALID_TOKENS`).\n\n### Headers de limite\n\nToda resposta da v2 traz:\n\n| Header | Significado |\n|---|---|\n| `X-RateLimit-Limit` | Tamanho da cota do escopo. |\n| `X-RateLimit-Remaining` | Requisições disponíveis agora no escopo. |\n| `X-RateLimit-Reset` | Segundos (inteiros, arredondados para cima) até a cota do cliente ficar cheia de novo, ou até a janela do IP fechar. |\n| `X-RateLimit-Scope` | `tenant` ou `ip`. |\n\n- `tenant` — o token foi reconhecido (200, 403 e o 429 `RATE_LIMIT_EXCEEDED`): os valores são da cota do cliente.\n- `ip` — o cliente não foi identificado: token ausente, inválido, em conflito, na URL onde não é aceito, **expirado ou revogado** (um token que não vale mais não gasta a cota do cliente), os 429 por IP e o 404/405 de rota inexistente. Os valores são do teto do IP.\n\nO **503** `SERVICE_UNAVAILABLE` não traz os headers de limite. Se o controle de limites estiver fora do ar, as requisições são atendidas sem os headers.",
         "title": "Interage API",
         "version": "2.0"
     },
@@ -4413,7 +4478,7 @@
         },
         "/public/v2/calls": {
             "get": {
-                "description": "Lista as ligações **encerradas e processadas** (cerca de 30 s depois do fim) que começaram no período, da mais recente para a mais antiga.\n\n**Período:** `from` e `to` em ISO 8601 **com fuso** (ex.: `2026-11-01T00:00:00-03:00`), obrigatórios; `to` depois de `from`, no máximo 3 meses. Vale o início da ligação, com `to` exclusivo.\n\n**Filtros:** `extension` (ramal em qualquer ponta — origem, destino, atendente ou transferência; exato, ou prefixo com `*` no fim: `10*`), `direction`, `result` e `number` (trecho do número na origem ou no destino).\n\n**Paginação por cursor** (padrão da v2): `page_size` (1–100, padrão 50) e `cursor`.\n\n`route`: `extension`, `queue`, `ivr`, `trunk`, `passthrough` ou `whatsapp`. `result`: `answered`, `no_answer`, `busy`, `failed`, `abandoned` (desligou na fila antes de ser atendido — vale sobre o resultado técnico), `ivr_ended`, `voicemail`, `unavailable` ou `blocked` (entrada recusada: número na lista de bloqueio). `extension` é o ramal que atendeu ou tocou (entrada e interna); na saída é null e o ramal que discou está em `from.number`. Horários no fuso do cliente.",
+                "description": "Lista as ligações **encerradas e processadas** (cerca de 30 s depois do fim) que começaram no período, da mais recente para a mais antiga.\n\n**Período:** `from` e `to` em ISO 8601 **com fuso** (ex.: `2026-11-01T00:00:00-03:00`), obrigatórios; `to` depois de `from`, no máximo 3 meses. Vale o início da ligação, com `to` exclusivo.\n\n**Filtros:** `extension` (ramal em qualquer ponta — origem, destino, atendente ou transferência; exato, ou prefixo com `*` no fim: `10*`), `direction`, `result` e `number` (trecho do número na origem ou no destino).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.\n\n`route`: `extension`, `queue`, `ivr`, `trunk`, `passthrough` ou `whatsapp`. `result`: `answered`, `no_answer`, `busy`, `failed`, `abandoned` (desligou na fila antes de ser atendido — vale sobre o resultado técnico), `ivr_ended`, `voicemail`, `unavailable` ou `blocked` (entrada recusada: número na lista de bloqueio). `extension` é o ramal que atendeu ou tocou (entrada e interna); na saída é null e o ramal que discou está em `from.number`. Horários no fuso do cliente.",
                 "operationId": "ListCallsV2",
                 "parameters": [
                     {
@@ -4646,7 +4711,7 @@
         },
         "/public/v2/calls/active": {
             "get": {
-                "description": "Lista as ligações em andamento agora: o modelo da ligação sem `ended_at`, `result`, `hangup_cause` e abandono, com `duration_seconds` (desde o início) e `talk_seconds` (desde o atendimento) até o momento. Ligação sem fim há mais de 10 horas é descartada (registro órfão). Da mais recente para a mais antiga, paginada como as outras listas; é uma foto do momento: chamada que termina entre uma página e outra some, e a que começa depois da primeira página só aparece numa nova consulta.",
+                "description": "Lista as ligações em andamento agora: o modelo da ligação sem `ended_at`, `result`, `hangup_cause` e abandono, com `duration_seconds` (desde o início) e `talk_seconds` (desde o atendimento) até o momento. Ligação sem fim há mais de 10 horas é descartada (registro órfão). `agent` e `extension` são de quem está com a ligação **agora**: depois de uma transferência, o ramal que a recebeu (`agent.answered_at` null enquanto ele toca, depois a hora em que atendeu); durante uma consulta (transferência assistida ainda não concluída), quem consultou, que segue com o cliente. `answered_at` e `talk_seconds` continuam contando do primeiro atendimento. Da mais recente para a mais antiga; é uma foto do momento: chamada que termina entre uma página e outra some, e a que começa depois da primeira página só aparece numa nova consulta.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total de chamadas em curso e só vem na primeira página.",
                 "operationId": "ListActiveCallsV2",
                 "parameters": [
                     {
@@ -4869,7 +4934,7 @@
         },
         "/public/v2/campaigns": {
             "get": {
-                "description": "Lista as campanhas do cliente, das mais recentes, com os contadores. A importação dos contatos e as configurações de envio ficam no detalhe.\n\n**Filtros:** `status` e `search` (nome ou id). **Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor`.",
+                "description": "Lista as campanhas do cliente (por padrão das mais recentes), com os contadores. A importação dos contatos e as configurações de envio ficam no detalhe.\n\n**Filtros:** `status` e `search` (nome ou id).\n\n**Ordenação:** `sort` = `created_at` (padrão, com `order` padrão `desc`) ou `name` (com `order` padrão `asc`), e `order` = `asc` ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListCampaignsV2",
                 "parameters": [
                     {
@@ -4896,6 +4961,26 @@
                         "type": "string"
                     },
                     {
+                        "description": "Campo da ordenação (padrão created_at)",
+                        "enum": [
+                            "created_at",
+                            "name"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão desc em created_at, asc em name)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
                         "description": "Itens por página (padrão 50, máximo 100)",
                         "in": "query",
                         "name": "page_size",
@@ -4919,7 +5004,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR",
+                        "description": "VALIDATION_ERROR (status, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -4963,7 +5048,7 @@
                 "consumes": [
                     "application/json"
                 ],
-                "description": "Cria uma campanha de disparo de template do WhatsApp. Os contatos vêm de um **arquivo CSV** ou de **grupos de contatos**:\n- **grupos:** corpo `application/json` com `group_ids` (os contatos dos grupos que têm WhatsApp);\n- **CSV:** `multipart/form-data` com a parte `campaign` (o mesmo JSON, sem `group_ids`) e a parte `file` (o `.csv`, até 20 MB e 200.000 linhas). `collision_policy` é obrigatório.\n\n**CSV:** delimitador `,` ou `;`, UTF-8 ou Windows-1252. Precisa de uma coluna de telefone (`phone`, `telefone`, `numero`, `celular` ou `whatsapp`); `name`/`nome`, `email`, `company`/`empresa` e `cpf` são reconhecidas, e as demais viram campos adicionais. Linha com telefone inválido ou repetido não é enviada e conta em `import.failed_rows`.\n\n**Template:** `template.id` aprovado da `instance_id` (GET /templates). `template.params` dá o mesmo valor a todos; sem ele, cada variável vem dos dados do contato pelo mapeamento do template.\n\n**Depois da criação:** os contatos são importados em seguida; a campanha volta `pending` e passa a `ready` (aguardando `POST /campaigns/{id}/start`), `scheduled` ou `running` (com `auto_start`). Falha na importação: `failed`, com o motivo em `import.error`.\n\n**Repetir com segurança:** envie `Idempotency-Key` (até 128 caracteres). Por 24 horas, repetir a chave com o mesmo conteúdo responde 200 com a campanha já criada (`Idempotency-Replayed: true`), sem criar outra; com outro conteúdo, 422 `IDEMPOTENCY_KEY_REUSED`; com a primeira ainda em andamento, 409 `IDEMPOTENCY_IN_PROGRESS`.",
+                "description": "Cria uma campanha de disparo de template do WhatsApp. Quem recebe vem de uma das duas formas (nunca as duas):\n- **`contacts`:** a lista de contatos no próprio JSON, até 10.000 — o sistema que chama decide o público, e cada contato pode ter os próprios valores do template (`variables`). Contato novo é cadastrado; o já cadastrado (mesmo número) é usado sem alteração.\n- **`group_ids`:** grupos de contatos já cadastrados (até 20), com a mesma mensagem para todos. Contato em mais de um grupo recebe uma vez.\n\n**Template:** `template.id` aprovado da `instance_id` (GET /templates). Os valores das variáveis vêm, nesta ordem: `template.params` (iguais para todos), `variables` de cada contato (em todos os contatos ou em nenhum, com ao menos tantos valores quanto a maior variável do template), ou os dados do contato pelo mapeamento do template.\n\n**Contato recusado:** contato sem `phone`, com `variables` faltando ou vazia recusa o pedido inteiro (400, com `errors[].field` = `contacts[i]...`; nada é criado). Telefone em formato inválido ou repetido não recusa o pedido: o contato fica de fora e aparece em `import.rejected` no detalhe.\n\n**Depois da criação:** os contatos são importados em seguida (segundos); a campanha volta `pending` e passa a `ready` (aguardando `POST /campaigns/{id}/start`), `scheduled` ou `running` (com `auto_start`). Falha na importação: `failed`, com o motivo em `import.error`.\n\n**Repetir com segurança:** envie `Idempotency-Key` (até 128 caracteres). Por 24 horas, repetir a chave com o mesmo conteúdo responde 200 com a campanha já criada (`Idempotency-Replayed: true`), sem criar outra; com outro conteúdo, 422 `IDEMPOTENCY_KEY_REUSED`; com a primeira ainda em andamento, 409 `IDEMPOTENCY_IN_PROGRESS`.",
                 "operationId": "CreateCampaignV2",
                 "parameters": [
                     {
@@ -4973,7 +5058,7 @@
                         "type": "string"
                     },
                     {
-                        "description": "Campanha: o corpo JSON, ou a parte campaign do multipart (com a parte file, o CSV)",
+                        "description": "Campanha, com contacts ou group_ids",
                         "in": "body",
                         "name": "body",
                         "required": true,
@@ -5265,7 +5350,7 @@
         },
         "/public/v2/campaigns/{id}/contacts": {
             "get": {
-                "description": "Lista o resultado do envio a cada contato da campanha, na ordem em que entraram: status, horários de envio, entrega, leitura e resposta, o motivo da falha, o botão tocado e a conversa aberta pela resposta (`conversation.protocol`). Use para saber quem respondeu, quem leu e quem não recebeu.\n\n**Filtro:** `status` (ex.: `replied`, `failed`). **Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor`. `total` é o total do filtro.",
+                "description": "Lista o resultado do envio a cada contato da campanha, na ordem em que entraram: status, horários de envio, entrega, leitura e resposta, o motivo da falha, o botão tocado e a conversa aberta pela resposta (`conversation.protocol`). Use para saber quem respondeu, quem leu e quem não recebeu.\n\n**Filtro:** `status` (ex.: `replied`, `failed`).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com a mesma campanha e o mesmo filtro. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListCampaignContactsV2",
                 "parameters": [
                     {
@@ -5314,7 +5399,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR",
+                        "description": "VALIDATION_ERROR (status, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -5517,7 +5602,7 @@
         },
         "/public/v2/contacts": {
             "get": {
-                "description": "Lista os contatos da central do cliente em ordem de nome, com identidades, etiquetas e grupos. O token vê todos os contatos: os grupos de contatos só restringem quem vê no painel.\n\n**Filtros:** `search` procura em nome, empresa, e-mail, CPF, identidades e campos personalizados pesquisáveis (com `search`, `name` é ignorado); `name` procura no nome e na empresa; `phone` acha o número nos canais de telefone (phone, whatsapp, sms) pelos dígitos, com ou sem 55 e com ou sem o 9º dígito; `group` traz os contatos do grupo de contatos.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista os contatos da central do cliente (por padrão em ordem de nome), com identidades, etiquetas e grupos. O token vê todos os contatos: os grupos de contatos só restringem quem vê no painel.\n\n**Filtros:** `search` procura em nome, empresa, e-mail, CPF, identidades e campos personalizados pesquisáveis (com `search`, `name` é ignorado); `name` procura no nome e na empresa; `phone` acha o número nos canais de telefone (phone, whatsapp, sms) pelos dígitos, com ou sem 55 e com ou sem o 9º dígito; `group` traz os contatos do grupo de contatos.\n\n**Ordenação:** `sort` = `name` (padrão) ou `created_at`, e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListContactsV2",
                 "parameters": [
                     {
@@ -5545,6 +5630,26 @@
                         "type": "integer"
                     },
                     {
+                        "description": "Campo da ordenação (padrão name)",
+                        "enum": [
+                            "name",
+                            "created_at"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão asc)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
                         "description": "Itens por página (padrão 50, máximo 100)",
                         "in": "query",
                         "name": "page_size",
@@ -5568,7 +5673,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR (phone, group, page_size ou cursor inválido)",
+                        "description": "VALIDATION_ERROR (phone, group, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -5967,7 +6072,7 @@
         },
         "/public/v2/conversations": {
             "get": {
-                "description": "Lista as conversas encerradas no período, da que encerrou por último para a mais antiga. As em andamento ficam em `GET /conversations/active`.\n\n**Período:** `from` e `to` em ISO 8601 **com fuso** (ex.: `2026-11-01T00:00:00-03:00`), obrigatórios; `to` depois de `from`, no máximo 3 meses. Vale o **encerramento** da conversa (`finished_at`), com `to` exclusivo: para sincronizar, peça a partir do último `finished_at` recebido.\n\n`protocol` é o identificador da conversa nas outras rotas; o motivo e quem encerrou ficam no detalhe. Conversa de campanha que o contato não respondeu não tem protocolo e não aparece. O template enviado por `POST /messages` também só aparece depois que o contato responde (antes, o protocolo devolvido no envio abre o detalhe e as mensagens).\n\n**Filtros:** `channel_type`, `instance_id` (GET /instances; traz as conversas do número da instância, inclusive as de canais excluídos com o mesmo número), `queue_id` (fila de chat de GET /queues), `agent_id` (o atendente no encerramento, GET /users) e `contact_id` (GET /contacts).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior, com os mesmos filtros). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista as conversas encerradas no período, da que encerrou por último para a mais antiga. As em andamento ficam em `GET /conversations/active`.\n\n**Período:** `from` e `to` em ISO 8601 **com fuso** (ex.: `2026-11-01T00:00:00-03:00`), obrigatórios; `to` depois de `from`, no máximo 3 meses. Vale o **encerramento** da conversa (`finished_at`), com `to` exclusivo: para sincronizar, peça a partir do último `finished_at` recebido.\n\n`protocol` é o identificador da conversa nas outras rotas; o motivo e quem encerrou ficam no detalhe. Conversa de campanha que o contato não respondeu não tem protocolo e não aparece. O template enviado por `POST /messages` também só aparece depois que o contato responde (antes, o protocolo devolvido no envio abre o detalhe e as mensagens).\n\n**Filtros:** `channel_type`, `instance_id` (GET /instances; traz as conversas do número da instância, inclusive as de canais excluídos com o mesmo número), `queue_id` (fila de chat de GET /queues), `agent_id` (o atendente no encerramento, GET /users) e `contact_id` (GET /contacts).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListConversationsV2",
                 "parameters": [
                     {
@@ -6175,7 +6280,7 @@
         },
         "/public/v2/conversations/active": {
             "get": {
-                "description": "Lista as conversas que não foram encerradas, da aberta mais recentemente para a mais antiga. `status` é `bot` (no fluxo do chatbot), `ai_agent` (com o agente de IA), `queue` (na fila, esperando atendente), `attending` (em atendimento por pessoa) ou `coex` (atendida pelo app WhatsApp Business no celular). O histórico das encerradas fica em `GET /conversations`.\n\n`protocol` é o identificador da conversa nas outras rotas. `contact.address` é o endereço do contato no canal: o número no WhatsApp, o id do perfil para a página no Instagram e no Facebook. `channel_address` é o lado da empresa (o número do canal), e `instance_id` é a instância ativa com esse número (null no webchat e com o canal excluído e não recadastrado; recadastrado, é a instância nova). Conversa de campanha que o contato ainda não respondeu não tem protocolo e não aparece.\n\n**Filtros:** `status` (um dos acima), `channel_type`, `instance_id` (GET /instances), `queue_id` (fila de chat de GET /queues), `agent_id` (GET /users) e `contact_id` (GET /contacts).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior, com os mesmos filtros). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista as conversas que não foram encerradas, da aberta mais recentemente para a mais antiga. `status` é `bot` (no fluxo do chatbot), `ai_agent` (com o agente de IA), `queue` (na fila, esperando atendente), `attending` (em atendimento por pessoa) ou `coex` (atendida pelo app WhatsApp Business no celular). O histórico das encerradas fica em `GET /conversations`.\n\n`protocol` é o identificador da conversa nas outras rotas. `contact.address` é o endereço do contato no canal: o número no WhatsApp, o id do perfil para a página no Instagram e no Facebook. `channel_address` é o lado da empresa (o número do canal), e `instance_id` é a instância ativa com esse número (null no webchat e com o canal excluído e não recadastrado; recadastrado, é a instância nova). Conversa de campanha que o contato ainda não respondeu não tem protocolo e não aparece.\n\n**Filtros:** `status` (um dos acima), `channel_type`, `instance_id` (GET /instances), `queue_id` (fila de chat de GET /queues), `agent_id` (GET /users) e `contact_id` (GET /contacts).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListActiveConversationsV2",
                 "parameters": [
                     {
@@ -6449,7 +6554,7 @@
         },
         "/public/v2/conversations/{protocol}/messages": {
             "get": {
-                "description": "Lista as mensagens da conversa, da mais antiga para a mais nova. `id` identifica a mensagem dentro da conversa, nas rotas de detalhe e de arquivo.\n\n`sent_by` diz quem enviou (`client`, `agent`, `bot`, `ai_agent` ou `agent_coex`, a resposta pelo app WhatsApp Business no celular) e `agent` o usuário, quando foi uma pessoa. `media` é null sem mídia; com arquivo guardado, `downloadable` é true e o arquivo sai pelo `file-link`; com mídia enviada por link externo, o link vem em `url`. As reações vêm em `reactions` da mensagem reagida (a última de cada remetente) e não são itens; `reaction` só aparece como item quando a mensagem reagida foi apagada. Mensagem apagada pelo remetente vem com `removed_at` e o conteúdo original.\n\nHorários de entrega e erro ficam no detalhe da mensagem.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total de mensagens da conversa.",
+                "description": "Lista as mensagens da conversa, da mais antiga para a mais nova. `id` identifica a mensagem dentro da conversa, nas rotas de detalhe e de arquivo.\n\n`sent_by` diz quem enviou (`client`, `agent`, `bot`, `ai_agent` ou `agent_coex`, a resposta pelo app WhatsApp Business no celular) e `agent` o usuário, quando foi uma pessoa. `media` é null sem mídia; com arquivo guardado, `downloadable` é true e o arquivo sai pelo `file-link`; com mídia enviada por link externo, o link vem em `url`. As reações vêm em `reactions` da mensagem reagida (a última de cada remetente) e não são itens; `reaction` só aparece como item quando a mensagem reagida foi apagada. Mensagem apagada pelo remetente vem com `removed_at` e o conteúdo original.\n\nHorários de entrega e erro ficam no detalhe da mensagem.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior, da mesma conversa). `next_cursor` null = acabou. `total` é o total de mensagens da conversa e só vem na primeira página.",
                 "operationId": "ListConversationMessagesV2",
                 "parameters": [
                     {
@@ -6899,7 +7004,7 @@
         },
         "/public/v2/extensions": {
             "get": {
-                "description": "Lista os ramais da central do cliente (troncos não entram), em ordem de número.\n\n`status` segue a prioridade `offline` (sem registro SIP válido) → `in_call` → `dnd` → `online`, a mesma do webhook `extension.status_changed`.\n\n**Filtros:** `search` busca o número que começa pelo texto ou o nome que o contém (sem diferenciar maiúsculas); `status` filtra por um status.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista os ramais da central do cliente (troncos não entram), por padrão em ordem de número.\n\n`status` segue a prioridade `offline` (sem registro SIP válido) → `in_call` → `dnd` → `online`, a mesma do webhook `extension.status_changed`.\n\n**Filtros:** `search` busca o número que começa pelo texto ou o nome que o contém (sem diferenciar maiúsculas); `status` filtra por um status.\n\n**Ordenação:** `sort` = `number` (padrão: pelo comprimento do número e depois pelo texto — 2, 10, 100, 1001) ou `name` (sem diferenciar maiúsculas, desempatado pelo número), e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListExtensionsV2",
                 "parameters": [
                     {
@@ -6918,6 +7023,26 @@
                         ],
                         "in": "query",
                         "name": "status",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Campo da ordenação (padrão number)",
+                        "enum": [
+                            "number",
+                            "name"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão asc)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
                         "type": "string"
                     },
                     {
@@ -6944,7 +7069,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR (status, page_size ou cursor inválido)",
+                        "description": "VALIDATION_ERROR (status, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -7522,7 +7647,7 @@
         },
         "/public/v2/instances": {
             "get": {
-                "description": "Lista as instâncias de canal do cliente (WhatsApp, Instagram, Facebook) em ordem de nome. `id` é o identificador da instância nas outras rotas (templates, envio de mensagens, campanhas) e é o mesmo `instance_id` da v1. O webchat não tem identificador público e não aparece.\n\n`source` é o número do WhatsApp ou o identificador da página ou do perfil. `receptive` diz se a instância recebe atendimento.\n\n**Filtros:** `channel_type` traz só um canal; `active` traz só as ativas (`true`) ou só as inativas (`false`). Sem `active`, vêm as duas.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista as instâncias de canal do cliente (WhatsApp, Instagram, Facebook), por padrão em ordem de nome. `id` é o identificador da instância nas outras rotas (templates, envio de mensagens, campanhas) e é o mesmo `instance_id` da v1. O webchat não tem identificador público e não aparece.\n\n`source` é o número do WhatsApp ou o identificador da página ou do perfil. `receptive` diz se a instância recebe atendimento.\n\n**Filtros:** `channel_type` traz só um canal; `active` traz só as ativas (`true`) ou só as inativas (`false`). Sem `active`, vêm as duas.\n\n**Ordenação:** `sort` = `name` (padrão), `source` ou `channel_type`, e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListInstancesV2",
                 "parameters": [
                     {
@@ -7542,6 +7667,27 @@
                         "in": "query",
                         "name": "active",
                         "type": "boolean"
+                    },
+                    {
+                        "description": "Campo da ordenação (padrão name)",
+                        "enum": [
+                            "name",
+                            "source",
+                            "channel_type"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão asc)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
                     },
                     {
                         "description": "Itens por página (padrão 50, máximo 100)",
@@ -7567,7 +7713,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR (channel_type, active, page_size ou cursor inválido)",
+                        "description": "VALIDATION_ERROR (channel_type, active, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -7698,7 +7844,7 @@
         },
         "/public/v2/queues": {
             "get": {
-                "description": "Lista as filas de atendimento do cliente em ordem de nome: as de chat (licença de Multicanais) e as de voz (licença de telefonia), com `channel` dizendo qual é. Vêm só as filas dos canais que o cliente tem licenciados. `id` é o identificador da fila nas outras rotas (ex.: o filtro `queue_id` de `/users`).\n\n`number` é o número da fila de voz (null no chat). `strategy` é como a fila distribui o atendimento — no chat: `ringall` (todos ao mesmo tempo), `roundrobin` (revezamento), `random`, `linear` (pela ordem dos atendentes) ou `leastchats` (quem tem menos conversas); na voz, as estratégias da central: `ringall`, `leastrecent`, `fewestcalls`, `random`, `rrmemory`, `rrordered`, `linear` ou `wrandom`. A fila de voz não tem desativação: `active` é sempre true.\n\n**Filtros:** `channel` traz só um canal (o canal sem licença responde 403 `MODULE_NOT_LICENSED`); `active` traz só as ativas (`true`) ou só as inativas (`false`). Sem `active`, vêm as duas.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista as filas de atendimento do cliente (por padrão em ordem de nome): as de chat (licença de Multicanais) e as de voz (licença de telefonia), com `channel` dizendo qual é. Vêm só as filas dos canais que o cliente tem licenciados. `id` é o identificador da fila nas outras rotas (ex.: o filtro `queue_id` de `/users`).\n\n`number` é o número da fila de voz (null no chat). `strategy` é como a fila distribui o atendimento — no chat: `ringall` (todos ao mesmo tempo), `roundrobin` (revezamento), `random`, `linear` (pela ordem dos atendentes) ou `leastchats` (quem tem menos conversas); na voz, as estratégias da central: `ringall`, `leastrecent`, `fewestcalls`, `random`, `rrmemory`, `rrordered`, `linear` ou `wrandom`. A fila de voz não tem desativação: `active` é sempre true.\n\n**Filtros:** `channel` traz só um canal (o canal sem licença responde 403 `MODULE_NOT_LICENSED`); `active` traz só as ativas (`true`) ou só as inativas (`false`). Sem `active`, vêm as duas.\n\n**Ordenação:** `sort` = `name` (padrão; o único campo, comum às filas de chat e de voz), e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListQueuesV2",
                 "parameters": [
                     {
@@ -7716,6 +7862,25 @@
                         "in": "query",
                         "name": "active",
                         "type": "boolean"
+                    },
+                    {
+                        "description": "Campo da ordenação (padrão name)",
+                        "enum": [
+                            "name"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão asc)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
                     },
                     {
                         "description": "Itens por página (padrão 50, máximo 100)",
@@ -7741,7 +7906,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR (channel, active, page_size ou cursor inválido)",
+                        "description": "VALIDATION_ERROR (channel, active, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -7784,7 +7949,7 @@
         },
         "/public/v2/templates": {
             "get": {
-                "description": "Lista os templates HSM do WhatsApp em ordem de nome. `id` é o identificador do template na Meta: o mesmo template aparece uma vez para cada instância da mesma conta do WhatsApp Business (WABA), com o `instance_id` de cada uma. Para enviar, use o par `id` + `instance_id`. Templates de instâncias excluídas não aparecem.\n\n`category`, `type` e `status` são os valores da Meta, em maiúsculas: `status` APPROVED, PENDING, REJECTED, FAILED, PAUSED, DISABLED, ARCHIVED; `category` MARKETING, UTILITY, AUTHENTICATION (templates antigos podem ter as categorias anteriores da Meta, como ACCOUNT_UPDATE); `type` TEXT, IMAGE, VIDEO, DOCUMENT. Só os APPROVED podem ser enviados.\n\n`params_count` é a quantidade de variáveis `{{N}}` do corpo. `media_url` é o link público da mídia de exemplo do cabeçalho, sem credenciais.\n\n**Filtros:** `instance_id`, `status`, `category` e `type` (sem diferenciar maiúsculas). Valor de `status`, `category` ou `type` fora dos listados acima responde 400.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total do filtro.",
+                "description": "Lista os templates HSM do WhatsApp (por padrão em ordem de nome). `id` é o identificador do template na Meta: o mesmo template aparece uma vez para cada instância da mesma conta do WhatsApp Business (WABA), com o `instance_id` de cada uma. Para enviar, use o par `id` + `instance_id`. Templates de instâncias excluídas não aparecem.\n\n`category`, `type` e `status` são os valores da Meta, em maiúsculas: `status` APPROVED, PENDING, REJECTED, FAILED, PAUSED, DISABLED, ARCHIVED; `category` MARKETING, UTILITY, AUTHENTICATION (templates antigos podem ter as categorias anteriores da Meta, como ACCOUNT_UPDATE); `type` TEXT, IMAGE, VIDEO, DOCUMENT. Só os APPROVED podem ser enviados.\n\n`params_count` é a quantidade de variáveis `{{N}}` do corpo. `media_url` é o link público da mídia de exemplo do cabeçalho, sem credenciais.\n\n**Filtros:** `instance_id`, `status`, `category` e `type` (sem diferenciar maiúsculas). Valor de `status`, `category` ou `type` fora dos listados acima responde 400.\n\n**Ordenação:** `sort` = `name` (padrão), `category` ou `status`, e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
                 "operationId": "ListTemplatesV2",
                 "parameters": [
                     {
@@ -7812,6 +7977,27 @@
                         "type": "string"
                     },
                     {
+                        "description": "Campo da ordenação (padrão name)",
+                        "enum": [
+                            "name",
+                            "category",
+                            "status"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão asc)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
                         "description": "Itens por página (padrão 50, máximo 100)",
                         "in": "query",
                         "name": "page_size",
@@ -7835,7 +8021,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR (status, category, type, page_size ou cursor inválido)",
+                        "description": "VALIDATION_ERROR (status, category, type, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -7878,7 +8064,7 @@
         },
         "/public/v2/users": {
             "get": {
-                "description": "Lista os usuários ativos do cliente em ordem de nome, com o ramal e o estado no chat e na voz. A equipe de suporte da Wonit não aparece.\n\n`extension` e `voice` vêm com a licença de telefonia, `chat` com a de Multicanais; sem a licença, o campo vem `null`. Em cada canal, `status` é `online` (logado em alguma fila do canal; no chat, também com a plataforma aberta, no navegador ou no app), `paused` (online com pausa; `pause_reason` e `paused_at` dizem qual e desde quando) ou `offline`. Na voz contam só as filas dinâmicas (em que o usuário entra e sai); as estáticas são do ramal e ficam em `GET /extensions/{number}`.\n\nAs filas de cada usuário ficam no detalhe (`GET /users/{id}`); para saber quem está numa fila, use `queue_id`.\n\n**Filtros:** `search` procura no nome e no e-mail; `chat_status` e `voice_status` trazem só os usuários com esse status no canal; `queue_id` traz os usuários da fila de chat ou de voz (vinculados ou logados nela). Filtro de canal sem licença responde 403 `MODULE_NOT_LICENSED`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior). `next_cursor` null = acabou. `total` é o total do filtro. O status muda a todo momento: numa lista filtrada por status, um usuário pode mudar de status entre uma página e outra.",
+                "description": "Lista os usuários ativos do cliente (por padrão em ordem de nome), com o ramal e o estado no chat e na voz. A equipe de suporte da Wonit não aparece.\n\n`extension` e `voice` vêm com a licença de telefonia, `chat` com a de Multicanais; sem a licença, o campo vem `null`. Em cada canal, `status` é `online` (logado em alguma fila do canal; no chat, também com a plataforma aberta, no navegador ou no app), `paused` (online com pausa; `pause_reason` e `paused_at` dizem qual e desde quando) ou `offline`. Na voz contam só as filas dinâmicas (em que o usuário entra e sai); as estáticas são do ramal e ficam em `GET /extensions/{number}`.\n\nAs filas de cada usuário ficam no detalhe (`GET /users/{id}`); para saber quem está numa fila, use `queue_id`.\n\n**Filtros:** `search` procura no nome e no e-mail; `chat_status` e `voice_status` trazem só os usuários com esse status no canal; `queue_id` traz os usuários da fila de chat ou de voz (vinculados ou logados nela). Filtro de canal sem licença responde 403 `MODULE_NOT_LICENSED`.\n\n**Ordenação:** `sort` = `name` (padrão) ou `email`, e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página. O status muda a todo momento: numa lista filtrada por status, um usuário pode mudar de status entre uma página e outra.",
                 "operationId": "ListUsersV2",
                 "parameters": [
                     {
@@ -7916,6 +8102,26 @@
                         "type": "string"
                     },
                     {
+                        "description": "Campo da ordenação (padrão name)",
+                        "enum": [
+                            "name",
+                            "email"
+                        ],
+                        "in": "query",
+                        "name": "sort",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Direção da ordenação (padrão asc)",
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "in": "query",
+                        "name": "order",
+                        "type": "string"
+                    },
+                    {
                         "description": "Itens por página (padrão 50, máximo 100)",
                         "in": "query",
                         "name": "page_size",
@@ -7939,7 +8145,7 @@
                         }
                     },
                     "400": {
-                        "description": "VALIDATION_ERROR (chat_status, voice_status, queue_id, page_size ou cursor inválido)",
+                        "description": "VALIDATION_ERROR (chat_status, voice_status, queue_id, sort, order, page_size ou cursor inválido)",
                         "schema": {
                             "$ref": "#/definitions/Problem"
                         }
@@ -8085,7 +8291,7 @@
             "name": "Conversations"
         },
         {
-            "description": "Campanhas de template do WhatsApp com os contatos de um CSV ou de grupos de contatos: criação, acompanhamento e controle (iniciar, pausar, cancelar) | icon:MegaphoneIcon",
+            "description": "Campanhas de template do WhatsApp com a lista de contatos no JSON (cada um com os valores do template) ou com grupos de contatos: criação, acompanhamento e controle (iniciar, pausar, cancelar) | icon:MegaphoneIcon",
             "name": "Campaigns"
         },
         {

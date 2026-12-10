@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -152,30 +151,26 @@ func TestOptTresEstados(t *testing.T) {
 	}
 }
 
-func TestCampanhaCSVComChave(t *testing.T) {
+func TestCampanhaComContatosEChave(t *testing.T) {
 	cli := servidor(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Idempotency-Key") != "chave-1" {
-			t.Errorf("Idempotency-Key = %q", r.Header.Get("Idempotency-Key"))
-		}
-		if err := r.ParseMultipartForm(1 << 20); err != nil {
-			t.Fatal(err)
+		if r.Header.Get("Idempotency-Key") != "chave-1" || r.Header.Get("Content-Type") != "application/json" {
+			t.Errorf("headers = %v", r.Header)
 		}
 		var c CampaignCreateRequest
-		json.Unmarshal([]byte(r.FormValue("campaign")), &c)
-		f, _, err := r.FormFile("file")
-		if err != nil {
+		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 			t.Fatal(err)
 		}
-		csv, _ := io.ReadAll(f)
-		if c.Name != "Black Friday" || string(csv) != "telefone\n5511999998888\n" {
-			t.Errorf("campanha %+v csv %q", c, csv)
+		if c.Name != "Lembrete" || len(c.Contacts) != 2 || c.Contacts[1].Variables[1] != "21/12" || c.GroupIDs != nil {
+			t.Errorf("campanha %+v", c)
 		}
 		w.WriteHeader(http.StatusCreated)
-		w.Write([]byte(`{"data":{"id":"cp1","name":"Black Friday"}}`))
+		w.Write([]byte(`{"data":{"id":"cp1","name":"Lembrete","import":{"source":"contacts","status":"pending","rejected":[]}}}`))
 	})
-	r, err := cli.Campaigns.CreateFromCSV(context.Background(), CampaignCreateRequest{Name: "Black Friday", CollisionPolicy: "ignore"},
-		"contatos.csv", bytes.NewBufferString("telefone\n5511999998888\n"), &CreateCampaignOptions{IdempotencyKey: "chave-1"})
-	if err != nil || r.ID != "cp1" {
+	r, err := cli.Campaigns.Create(context.Background(), CampaignCreateRequest{Name: "Lembrete", Contacts: []CampaignContactInput{
+		{Phone: "5547999990001", Name: "Maria", Variables: []string{"Maria", "20/12"}},
+		{Phone: "5547999990002", Variables: []string{"João", "21/12"}},
+	}}, &CreateCampaignOptions{IdempotencyKey: "chave-1"})
+	if err != nil || r.ID != "cp1" || r.Import.Source != "contacts" {
 		t.Fatalf("%+v %v", r, err)
 	}
 }

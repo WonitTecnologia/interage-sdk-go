@@ -77,7 +77,7 @@ func main() {
 | `Users` | `/users` | `List`, `All`, `Get` |
 | `Conversations` | `/conversations` | `List`, `All` (histórico), `ListActive`, `AllActive`, `Get`, `Start`, `Close`, `Transfer`, `ListMessages`, `AllMessages`, `GetMessage`, `SendMessage`, `FileLink` |
 | `Messages` | `/messages` | `SendTemplate` (template avulso, fora de conversa) |
-| `Campaigns` | `/campaigns` | `List`, `All`, `Get`, `Create`, `CreateFromCSV`, `Start`, `Pause`, `Cancel`, `Delete`, `ListContacts`, `AllContacts` |
+| `Campaigns` | `/campaigns` | `List`, `All`, `Get`, `Create`, `Start`, `Pause`, `Cancel`, `Delete`, `ListContacts`, `AllContacts` |
 
 A referência de cada campo está no `openapi.json` da v2 (`https://SEU-TENANT.wonit.cloud/api/public/v2/docs/openapi.json`)
 e em [docs.wonit.cloud](https://docs.wonit.cloud/api-docs).
@@ -164,16 +164,26 @@ cli.Extensions.SetForwarding(ctx, "1001", interage.ExtensionForwardingRequest{
 ## Campanhas
 
 ```go
-// Contatos de grupos.
+// Os contatos na própria chamada (até 10.000), cada um com os valores do template.
 cp, err := cli.Campaigns.Create(ctx, interage.CampaignCreateRequest{
-	Name: "Black Friday", InstanceID: instancia, GroupIDs: []int32{3},
+	Name: "Lembrete de consulta", InstanceID: instancia,
 	Template: interage.CampaignCreateRequestTemplate{ID: template},
+	Contacts: []interage.CampaignContactInput{
+		{Phone: "5547999990001", Name: "Maria", Variables: []string{"Maria", "20/12 às 08:30"}},
+		{Phone: "5547999990002", Name: "João", Variables: []string{"João", "20/12 às 09:00"}},
+	},
 }, &interage.CreateCampaignOptions{IdempotencyKey: uuid.NewString()})
 
-// Contatos de um CSV (até 20 MB e 200.000 linhas); CollisionPolicy é obrigatório.
-f, _ := os.Open("contatos.csv")
-cp, err = cli.Campaigns.CreateFromCSV(ctx, pedido, "contatos.csv", f, &interage.CreateCampaignOptions{IdempotencyKey: chave})
+// Ou grupos de contatos já cadastrados, com a mesma mensagem para todos.
+cp, err = cli.Campaigns.Create(ctx, interage.CampaignCreateRequest{
+	Name: "Aviso de feriado", InstanceID: instancia, GroupIDs: []int32{3, 5},
+	Template: interage.CampaignCreateRequestTemplate{ID: template, Params: []string{"25/12"}},
+}, &interage.CreateCampaignOptions{IdempotencyKey: uuid.NewString()})
 ```
+
+Contato sem telefone ou com variável faltando recusa a criação inteira (`*interage.Error`, com o
+contato em `Errors[].Field`, ex.: `contacts[4].phone`). Telefone inválido ou repetido só fica de
+fora: depois da importação, aparece em `Import.Rejected` do `Get`.
 
 Com a mesma `IdempotencyKey`, repetir a criação (ex.: depois de um timeout) devolve a campanha já
 criada, em vez de disparar duas vezes. Guarde a chave e repita-a ao tentar de novo.
@@ -248,7 +258,7 @@ criar campanha, use a `IdempotencyKey`.
 | `Messages.SendTemplate` | `Messages.SendTemplate` (avulso) ou `Conversations.Start` (abre conversa) |
 | `Messages.SendMessage` | `Conversations.SendMessage(ctx, protocolo, ...)` |
 | `Messages.GetMessageStatus` | `Conversations.GetMessage(ctx, protocolo, id)` |
-| `Campaigns.*` | `Campaigns.*` (e `CreateFromCSV`, `ListContacts`, `IdempotencyKey`) |
+| `Campaigns.*` | `Campaigns.*` (com `Contacts` no lugar do CSV, `ListContacts`, `IdempotencyKey`) |
 | `*APIError` + `ErrNotFound`... | `*Error` com `Code` (`IsCode(err, CodeNotFound)`) |
 | `page`/`page_size` | cursor (`All` ou `Paging.Cursor`) |
 

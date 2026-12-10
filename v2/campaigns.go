@@ -1,14 +1,8 @@
 package interage
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
-	"io"
 	"iter"
-	"mime/multipart"
-	"net/http"
 )
 
 // CampaignsService cobre as campanhas de disparo (/campaigns).
@@ -68,40 +62,14 @@ func (s *CampaignsService) Get(ctx context.Context, id string) (*CampaignDetail,
 	return &out, nil
 }
 
-// Create cria a campanha com os contatos de grupos (GroupIDs).
+// Create cria a campanha. Quem recebe vem de in.Contacts (até 10.000, cada um com os valores
+// do template em Variables) ou de in.GroupIDs (grupos de contatos já cadastrados, até 20) —
+// nunca os dois. Contato sem telefone ou com variável faltando recusa a criação inteira
+// (*Error com Errors[].Field = "contacts[i]..."); telefone inválido ou repetido só fica de
+// fora e aparece em Import.Rejected do detalhe (Get), depois da importação.
 func (s *CampaignsService) Create(ctx context.Context, in CampaignCreateRequest, opts *CreateCampaignOptions) (*CampaignDetail, error) {
 	var out CampaignDetail
 	if err := s.c.json(ctx, rotaCriarCampanha.method, rotaCriarCampanha.caminho(), nil, in, &out, opts.headers()); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// CreateFromCSV cria a campanha com os contatos de um CSV (até 20 MB e 200.000 linhas).
-// in.CollisionPolicy é obrigatório e in.GroupIDs não vai.
-func (s *CampaignsService) CreateFromCSV(ctx context.Context, in CampaignCreateRequest, fileName string, csv io.Reader, opts *CreateCampaignOptions) (*CampaignDetail, error) {
-	campanha, err := json.Marshal(in)
-	if err != nil {
-		return nil, fmt.Errorf("interage: erro ao serializar a campanha: %w", err)
-	}
-	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
-	if err := w.WriteField("campaign", string(campanha)); err != nil {
-		return nil, fmt.Errorf("interage: erro ao montar o formulário: %w", err)
-	}
-	fw, err := w.CreateFormFile("file", fileName)
-	if err != nil {
-		return nil, fmt.Errorf("interage: erro ao anexar o CSV: %w", err)
-	}
-	if _, err := io.Copy(fw, csv); err != nil {
-		return nil, fmt.Errorf("interage: erro ao ler o CSV: %w", err)
-	}
-	if err := w.Close(); err != nil {
-		return nil, fmt.Errorf("interage: erro ao fechar o formulário: %w", err)
-	}
-	var out CampaignDetail
-	p := pedido{method: http.MethodPost, path: rotaCriarCampanha.caminho(), body: &buf, contentType: w.FormDataContentType(), headers: opts.headers()}
-	if _, err := s.c.do(ctx, p, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
