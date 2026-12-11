@@ -26,7 +26,7 @@ type Sorting struct {
 }
 
 // montarQuery converte um struct de filtro (campos com a tag query) na query string. Valor
-// zero não vai: string vazia, 0, ponteiro nil e time.Time zero.
+// zero não vai: string vazia, 0, ponteiro nil e time.Time zero (ponteiro para 0 vai).
 func montarQuery(filtro any) url.Values {
 	q := url.Values{}
 	if filtro == nil {
@@ -61,8 +61,10 @@ func acrescentar(q url.Values, v reflect.Value) {
 	}
 }
 
+// Ponteiro não nil sempre vai, mesmo com valor zero (ex.: MinScore = 0).
 func textoDaQuery(v reflect.Value) (string, bool) {
-	if v.Kind() == reflect.Pointer {
+	ponteiro := v.Kind() == reflect.Pointer
+	if ponteiro {
 		if v.IsNil() {
 			return "", false
 		}
@@ -78,7 +80,7 @@ func textoDaQuery(v reflect.Value) (string, bool) {
 	case reflect.String:
 		return v.String(), v.String() != ""
 	case reflect.Int, reflect.Int32, reflect.Int64:
-		return strconv.FormatInt(v.Int(), 10), v.Int() != 0
+		return strconv.FormatInt(v.Int(), 10), ponteiro || v.Int() != 0
 	case reflect.Bool:
 		return strconv.FormatBool(v.Bool()), true
 	}

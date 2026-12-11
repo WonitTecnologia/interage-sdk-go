@@ -78,6 +78,11 @@ var (
 	rotaPausarCampanha   = rota{http.MethodPost, "/campaigns/{id}/pause"}
 	rotaCancelarCampanha = rota{http.MethodPost, "/campaigns/{id}/cancel"}
 	rotaContatosCampanha = rota{http.MethodGet, "/campaigns/{id}/contacts"}
+
+	rotaPesquisas = rota{http.MethodGet, "/surveys"}
+	rotaPesquisa  = rota{http.MethodGet, "/surveys/{id}"}
+	rotaRespostas = rota{http.MethodGet, "/surveys/responses"}
+	rotaResposta  = rota{http.MethodGet, "/surveys/responses/{id}"}
 )
 
 // rotas é a tabela completa (usada pelo teste de cobertura).
@@ -92,4 +97,5 @@ var rotas = []rota{
 	rotaTemplateAvulso,
 	rotaCampanhas, rotaCriarCampanha, rotaCampanha, rotaExcluirCampanha, rotaIniciarCampanha, rotaPausarCampanha,
 	rotaCancelarCampanha, rotaContatosCampanha,
+	rotaPesquisas, rotaPesquisa, rotaRespostas, rotaResposta,
 }

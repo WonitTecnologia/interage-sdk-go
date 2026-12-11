@@ -78,6 +78,7 @@ func main() {
 | `Conversations` | `/conversations` | `List`, `All` (histórico), `ListActive`, `AllActive`, `Get`, `Start`, `Close`, `Transfer`, `ListMessages`, `AllMessages`, `GetMessage`, `SendMessage`, `FileLink` |
 | `Messages` | `/messages` | `SendTemplate` (template avulso, fora de conversa) |
 | `Campaigns` | `/campaigns` | `List`, `All`, `Get`, `Create`, `Start`, `Pause`, `Cancel`, `Delete`, `ListContacts`, `AllContacts` |
+| `Surveys` | `/surveys` | `List`, `All`, `Get`, `ListResponses`, `AllResponses`, `GetResponse` |
 
 A referência de cada campo está no `openapi.json` da v2 (`https://SEU-TENANT.wonit.cloud/api/public/v2/docs/openapi.json`)
 e em [docs.wonit.cloud](https://docs.wonit.cloud/api-docs).
@@ -187,6 +188,30 @@ fora: depois da importação, aparece em `Import.Rejected` do `Get`.
 
 Com a mesma `IdempotencyKey`, repetir a criação (ex.: depois de um timeout) devolve a campanha já
 criada, em vez de disparar duas vezes. Guarde a chave e repita-a ao tentar de novo.
+
+## Pesquisas
+
+```go
+// Números da pesquisa no mês (sem período: últimos 30 dias).
+p, err := cli.Surveys.Get(ctx, pesquisaID, interage.GetSurveyParams{From: inicio, To: fim})
+if p.Stats.NPS != nil && p.Stats.NPS.Score != nil {
+	fmt.Println("NPS:", *p.Stats.NPS.Score, "de", p.Stats.Answered, "respostas")
+}
+
+// Detratores do período (até 3 meses), com o comentário de cada um.
+zero, seis := 0, 6
+for r, err := range cli.Surveys.AllResponses(ctx, interage.ListSurveyResponsesParams{
+	From: inicio, To: fim, SurveyID: pesquisaID, MinScore: &zero, MaxScore: &seis,
+}) {
+	if err != nil {
+		return err
+	}
+	if r.HasComment {
+		d, _ := cli.Surveys.GetResponse(ctx, r.ID)
+		// d.Comment.Text, ou d.Comment.AudioURL (link de 24 h)
+	}
+}
+```
 
 ## Webhooks
 

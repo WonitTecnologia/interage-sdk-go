@@ -3458,6 +3458,559 @@
             },
             "type": "object"
         },
+        "Survey": {
+            "properties": {
+                "active": {
+                    "example": true,
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "example": "2026-08-01T10:00:00-03:00",
+                    "type": "string"
+                },
+                "follow_up_question": {
+                    "description": "Pergunta feita depois da nota (só no chat). null quando desligada.",
+                    "example": "Conte o que motivou sua nota.",
+                    "type": "string"
+                },
+                "id": {
+                    "example": "9f3a1c2e-5b7d-4e8a-a1c4-2d6f8b0e3a71",
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "nps, csat, ces ou standard (nota simples)",
+                    "enum": [
+                        "nps",
+                        "csat",
+                        "ces",
+                        "standard"
+                    ],
+                    "example": "nps",
+                    "type": "string"
+                },
+                "message": {
+                    "description": "Texto da pergunta: no chat, a mensagem enviada; na voz, o texto falado. null quando a\npergunta da voz é um áudio gravado.",
+                    "example": "De 0 a 10, quanto você recomendaria nosso atendimento?",
+                    "type": "string"
+                },
+                "name": {
+                    "example": "NPS pós-atendimento",
+                    "type": "string"
+                },
+                "scale": {
+                    "$ref": "#/definitions/SurveyScale"
+                },
+                "type": {
+                    "description": "chat (enviada na conversa) ou voice (na URA, ao fim da ligação)",
+                    "enum": [
+                        "chat",
+                        "voice"
+                    ],
+                    "example": "chat",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "example": "2026-11-20T15:32:10-03:00",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyCSAT": {
+            "properties": {
+                "satisfied": {
+                    "example": 312,
+                    "type": "integer"
+                },
+                "score": {
+                    "description": "% das respostas nas duas notas mais altas da escala, de 0 a 100. null sem resposta.",
+                    "example": 78,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyDetail": {
+            "properties": {
+                "active": {
+                    "example": true,
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "example": "2026-08-01T10:00:00-03:00",
+                    "type": "string"
+                },
+                "follow_up_question": {
+                    "description": "Pergunta feita depois da nota (só no chat). null quando desligada.",
+                    "example": "Conte o que motivou sua nota.",
+                    "type": "string"
+                },
+                "id": {
+                    "example": "9f3a1c2e-5b7d-4e8a-a1c4-2d6f8b0e3a71",
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "nps, csat, ces ou standard (nota simples)",
+                    "enum": [
+                        "nps",
+                        "csat",
+                        "ces",
+                        "standard"
+                    ],
+                    "example": "nps",
+                    "type": "string"
+                },
+                "message": {
+                    "description": "Texto da pergunta: no chat, a mensagem enviada; na voz, o texto falado. null quando a\npergunta da voz é um áudio gravado.",
+                    "example": "De 0 a 10, quanto você recomendaria nosso atendimento?",
+                    "type": "string"
+                },
+                "name": {
+                    "example": "NPS pós-atendimento",
+                    "type": "string"
+                },
+                "scale": {
+                    "$ref": "#/definitions/SurveyScale"
+                },
+                "stats": {
+                    "$ref": "#/definitions/SurveyStats"
+                },
+                "type": {
+                    "description": "chat (enviada na conversa) ou voice (na URA, ao fim da ligação)",
+                    "enum": [
+                        "chat",
+                        "voice"
+                    ],
+                    "example": "chat",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "example": "2026-11-20T15:32:10-03:00",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyDetailResponse": {
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/SurveyDetail"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyListResponse": {
+            "properties": {
+                "data": {
+                    "items": {
+                        "$ref": "#/definitions/Survey"
+                    },
+                    "type": "array"
+                },
+                "pagination": {
+                    "$ref": "#/definitions/Pagination"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyNPS": {
+            "properties": {
+                "detractors": {
+                    "example": 83,
+                    "type": "integer"
+                },
+                "passives": {
+                    "example": 128,
+                    "type": "integer"
+                },
+                "promoters": {
+                    "example": 401,
+                    "type": "integer"
+                },
+                "score": {
+                    "description": "% de promotores menos % de detratores, de -100 a 100. null sem resposta.",
+                    "example": 52,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponse": {
+            "properties": {
+                "agent": {
+                    "$ref": "#/definitions/SurveyResponseAgent"
+                },
+                "answered_at": {
+                    "example": "2026-11-28T14:05:40-03:00",
+                    "type": "string"
+                },
+                "channel": {
+                    "description": "Canal da conversa (whatsapp, instagram, facebook, webchat…) ou voice na URA.",
+                    "example": "whatsapp",
+                    "type": "string"
+                },
+                "contact": {
+                    "$ref": "#/definitions/SurveyResponseContact"
+                },
+                "conversation": {
+                    "$ref": "#/definitions/SurveyResponseConversation"
+                },
+                "has_comment": {
+                    "description": "O cliente respondeu à pergunta depois da nota (texto ou áudio). O comentário vem no\ndetalhe (GET /surveys/responses/{id}).",
+                    "example": true,
+                    "type": "boolean"
+                },
+                "id": {
+                    "example": "4c8e2a10-7f3b-4d59-b6e1-0a9d5c3f8e24",
+                    "type": "string"
+                },
+                "nps_category": {
+                    "description": "Só nas pesquisas NPS com nota: promoter (9–10), passive (7–8) ou detractor (0–6).",
+                    "enum": [
+                        "promoter",
+                        "passive",
+                        "detractor"
+                    ],
+                    "example": "detractor",
+                    "type": "string"
+                },
+                "queue": {
+                    "$ref": "#/definitions/SurveyResponseQueue"
+                },
+                "score": {
+                    "description": "null sem resposta.",
+                    "example": 4,
+                    "type": "integer"
+                },
+                "sent_at": {
+                    "example": "2026-11-28T14:02:11-03:00",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "sent (esperando a resposta), answered (com nota), expired (o prazo acabou) ou invalid\n(resposta fora da escala em todas as tentativas).",
+                    "enum": [
+                        "sent",
+                        "answered",
+                        "expired",
+                        "invalid"
+                    ],
+                    "example": "answered",
+                    "type": "string"
+                },
+                "survey": {
+                    "$ref": "#/definitions/SurveyResponseSurvey"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseAgent": {
+            "properties": {
+                "id": {
+                    "example": "c1f92cfc-e2e0-4796-91c1-7e71ee7bdb87",
+                    "type": "string"
+                },
+                "name": {
+                    "example": "João Lima",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseComment": {
+            "properties": {
+                "audio_expires_at": {
+                    "type": "string"
+                },
+                "audio_url": {
+                    "description": "Link temporário do áudio (24 horas). null sem áudio ou com o áudio removido pela retenção.",
+                    "type": "string"
+                },
+                "has_audio": {
+                    "example": false,
+                    "type": "boolean"
+                },
+                "question": {
+                    "example": "Conte o que motivou sua nota.",
+                    "type": "string"
+                },
+                "text": {
+                    "description": "Texto do cliente, ou a transcrição do áudio quando foi transcrito no painel.",
+                    "example": "Demorou muito para me atenderem.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseContact": {
+            "properties": {
+                "id": {
+                    "description": "id do contato (GET /contacts/{id}); null quando a pesquisa não veio de uma conversa com\ncontato cadastrado (ex.: pesquisa de voz).",
+                    "example": "b3f1c2a4-1234-4abc-9def-0123456789ab",
+                    "type": "string"
+                },
+                "name": {
+                    "example": "Maria Souza",
+                    "type": "string"
+                },
+                "phone": {
+                    "example": "5547999998888",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseConversation": {
+            "properties": {
+                "protocol": {
+                    "example": "20261128-000341",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseDetail": {
+            "properties": {
+                "agent": {
+                    "$ref": "#/definitions/SurveyResponseAgent"
+                },
+                "answered_at": {
+                    "example": "2026-11-28T14:05:40-03:00",
+                    "type": "string"
+                },
+                "channel": {
+                    "description": "Canal da conversa (whatsapp, instagram, facebook, webchat…) ou voice na URA.",
+                    "example": "whatsapp",
+                    "type": "string"
+                },
+                "comment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/SurveyResponseComment"
+                        }
+                    ],
+                    "description": "null quando o cliente não comentou."
+                },
+                "contact": {
+                    "$ref": "#/definitions/SurveyResponseContact"
+                },
+                "conversation": {
+                    "$ref": "#/definitions/SurveyResponseConversation"
+                },
+                "has_comment": {
+                    "description": "O cliente respondeu à pergunta depois da nota (texto ou áudio). O comentário vem no\ndetalhe (GET /surveys/responses/{id}).",
+                    "example": true,
+                    "type": "boolean"
+                },
+                "id": {
+                    "example": "4c8e2a10-7f3b-4d59-b6e1-0a9d5c3f8e24",
+                    "type": "string"
+                },
+                "nps_category": {
+                    "description": "Só nas pesquisas NPS com nota: promoter (9–10), passive (7–8) ou detractor (0–6).",
+                    "enum": [
+                        "promoter",
+                        "passive",
+                        "detractor"
+                    ],
+                    "example": "detractor",
+                    "type": "string"
+                },
+                "queue": {
+                    "$ref": "#/definitions/SurveyResponseQueue"
+                },
+                "score": {
+                    "description": "null sem resposta.",
+                    "example": 4,
+                    "type": "integer"
+                },
+                "sent_at": {
+                    "example": "2026-11-28T14:02:11-03:00",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "sent (esperando a resposta), answered (com nota), expired (o prazo acabou) ou invalid\n(resposta fora da escala em todas as tentativas).",
+                    "enum": [
+                        "sent",
+                        "answered",
+                        "expired",
+                        "invalid"
+                    ],
+                    "example": "answered",
+                    "type": "string"
+                },
+                "survey": {
+                    "$ref": "#/definitions/SurveyResponseSurvey"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseDetailResponse": {
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/SurveyResponseDetail"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseListResponse": {
+            "properties": {
+                "data": {
+                    "items": {
+                        "$ref": "#/definitions/SurveyResponse"
+                    },
+                    "type": "array"
+                },
+                "pagination": {
+                    "$ref": "#/definitions/Pagination"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseQueue": {
+            "properties": {
+                "id": {
+                    "description": "id da fila (GET /queues); null quando a fila foi excluída.",
+                    "example": "7d3e9a2b-1c4f-4e8a-9b6d-2f5a8c1e0d34",
+                    "type": "string"
+                },
+                "name": {
+                    "example": "Suporte",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyResponseSurvey": {
+            "properties": {
+                "id": {
+                    "example": "9f3a1c2e-5b7d-4e8a-a1c4-2d6f8b0e3a71",
+                    "type": "string"
+                },
+                "kind": {
+                    "enum": [
+                        "nps",
+                        "csat",
+                        "ces",
+                        "standard"
+                    ],
+                    "example": "nps",
+                    "type": "string"
+                },
+                "name": {
+                    "example": "NPS pós-atendimento",
+                    "type": "string"
+                },
+                "scale": {
+                    "$ref": "#/definitions/SurveyScale"
+                },
+                "type": {
+                    "enum": [
+                        "chat",
+                        "voice"
+                    ],
+                    "example": "chat",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyScale": {
+            "properties": {
+                "from": {
+                    "example": 0,
+                    "type": "integer"
+                },
+                "to": {
+                    "example": 10,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyScoreCount": {
+            "properties": {
+                "count": {
+                    "example": 254,
+                    "type": "integer"
+                },
+                "score": {
+                    "example": 10,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "SurveyStats": {
+            "properties": {
+                "answered": {
+                    "description": "Envios com nota.",
+                    "example": 612,
+                    "type": "integer"
+                },
+                "average_score": {
+                    "description": "Média das notas, com duas casas. null sem resposta.",
+                    "example": 8.4,
+                    "type": "number"
+                },
+                "csat": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/SurveyCSAT"
+                        }
+                    ],
+                    "description": "Só nas pesquisas CSAT; null nas outras."
+                },
+                "distribution": {
+                    "description": "Quantas respostas teve cada nota da escala, da maior para a menor.",
+                    "items": {
+                        "$ref": "#/definitions/SurveyScoreCount"
+                    },
+                    "type": "array"
+                },
+                "expired": {
+                    "description": "Sem nota, o prazo de resposta acabou.",
+                    "example": 1201,
+                    "type": "integer"
+                },
+                "from": {
+                    "example": "2026-11-01T00:00:00-03:00",
+                    "type": "string"
+                },
+                "invalid": {
+                    "description": "Sem nota, o cliente respondeu fora da escala em todas as tentativas.",
+                    "example": 27,
+                    "type": "integer"
+                },
+                "nps": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/SurveyNPS"
+                        }
+                    ],
+                    "description": "Só nas pesquisas NPS; null nas outras."
+                },
+                "response_rate": {
+                    "description": "% de respondidas sobre enviadas, com uma casa.",
+                    "example": 33.3,
+                    "type": "number"
+                },
+                "sent": {
+                    "description": "Envios no período (todas as situações).",
+                    "example": 1840,
+                    "type": "integer"
+                },
+                "to": {
+                    "example": "2026-12-01T00:00:00-03:00",
+                    "type": "string"
+                },
+                "waiting": {
+                    "description": "Sem nota, ainda esperando a resposta.",
+                    "example": 0,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
         "Template": {
             "properties": {
                 "category": {
@@ -7947,6 +8500,402 @@
                 ]
             }
         },
+        "/public/v2/surveys": {
+            "get": {
+                "description": "Lista as pesquisas de satisfação do cliente, em ordem de nome, com a configuração. Os números de cada uma ficam no detalhe (`GET /surveys/{id}`); as respostas, em `GET /surveys/responses`.\n\n`kind`: `nps`, `csat`, `ces` ou `standard` (nota simples). `type`: `chat` (enviada na conversa) ou `voice` (na URA, ao fim da ligação).\n\n**Filtros:** `kind`, `type`, `active` (`true` ou `false`) e `search` (contém, no nome).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros. `next_cursor` null = acabou. `total` só vem na primeira página.",
+                "operationId": "ListSurveysV2",
+                "parameters": [
+                    {
+                        "description": "Tipo da pesquisa",
+                        "enum": [
+                            "nps",
+                            "csat",
+                            "ces",
+                            "standard"
+                        ],
+                        "in": "query",
+                        "name": "kind",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Onde a pesquisa é feita",
+                        "enum": [
+                            "chat",
+                            "voice"
+                        ],
+                        "in": "query",
+                        "name": "type",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Só ativas (true) ou só inativas (false)",
+                        "in": "query",
+                        "name": "active",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Nome (contém)",
+                        "in": "query",
+                        "name": "search",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Itens por página (padrão 50, máximo 100)",
+                        "in": "query",
+                        "name": "page_size",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "pagination.next_cursor da página anterior",
+                        "in": "query",
+                        "name": "cursor",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pesquisas",
+                        "schema": {
+                            "$ref": "#/definitions/SurveyListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "VALIDATION_ERROR (kind, type, active, page_size ou cursor inválido)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente, inválido, expirado ou revogado",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "ROUTE_NOT_ALLOWED, ACTION_NOT_ALLOWED (list) ou MODULE_NOT_LICENSED (pesquisas)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "RATE_LIMIT_EXCEEDED",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiTokenAuth": []
+                    }
+                ],
+                "summary": "Listar pesquisas",
+                "tags": [
+                    "Surveys"
+                ]
+            }
+        },
+        "/public/v2/surveys/responses": {
+            "get": {
+                "description": "Lista os envios das pesquisas no período, do mais recente para o mais antigo: a nota, o contato, o canal, a conversa, o atendente e a fila do atendimento que gerou a pesquisa. O comentário do cliente fica no detalhe (`GET /surveys/responses/{id}`); aqui vem só `has_comment`.\n\n`status`: `sent` (esperando a resposta), `answered` (com nota), `expired` (o prazo acabou) ou `invalid` (resposta fora da escala em todas as tentativas). Sem nota, `score`, `nps_category` e `answered_at` vêm null. `nps_category` só nas pesquisas NPS: `promoter` (9–10), `passive` (7–8) ou `detractor` (0–6).\n\nO nome do contato é o do cadastro atual (pela conversa ou, sem ela, pelo telefone); sem cadastro, o nome que veio do canal. `contact.id` só vem quando a conversa tem contato cadastrado. `agent` e `queue` são do atendimento que gerou a pesquisa (null sem atendimento humano ou sem fila); `queue.id` é null quando a fila foi excluída.\n\n**Período obrigatório:** `from` e `to` (data e hora ISO 8601 com fuso), pela data de envio, até 3 meses.\n\n**Filtros:** `survey_id`, `kind`, `status`, `score` (nota exata) ou `min_score`/`max_score`, `channel` (ex.: `whatsapp`, `voice`) e `phone` (contém, só dígitos).\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros. `next_cursor` null = acabou. `total` só vem na primeira página.",
+                "operationId": "ListSurveyResponsesV2",
+                "parameters": [
+                    {
+                        "description": "Início do período (ISO 8601 com fuso)",
+                        "in": "query",
+                        "name": "from",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Fim do período (ISO 8601 com fuso)",
+                        "in": "query",
+                        "name": "to",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "id da pesquisa (GET /surveys)",
+                        "in": "query",
+                        "name": "survey_id",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Tipo da pesquisa",
+                        "enum": [
+                            "nps",
+                            "csat",
+                            "ces",
+                            "standard"
+                        ],
+                        "in": "query",
+                        "name": "kind",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Situação do envio",
+                        "enum": [
+                            "sent",
+                            "answered",
+                            "expired",
+                            "invalid"
+                        ],
+                        "in": "query",
+                        "name": "status",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Nota exata",
+                        "in": "query",
+                        "name": "score",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Nota mínima",
+                        "in": "query",
+                        "name": "min_score",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Nota máxima",
+                        "in": "query",
+                        "name": "max_score",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Canal (whatsapp, instagram, facebook, webchat, voice…)",
+                        "in": "query",
+                        "name": "channel",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Telefone do contato (contém; 2 a 20 dígitos, + opcional)",
+                        "in": "query",
+                        "name": "phone",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Itens por página (padrão 50, máximo 100)",
+                        "in": "query",
+                        "name": "page_size",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "pagination.next_cursor da página anterior",
+                        "in": "query",
+                        "name": "cursor",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Respostas",
+                        "schema": {
+                            "$ref": "#/definitions/SurveyResponseListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "VALIDATION_ERROR (período ausente, inválido ou acima de 3 meses; filtro, page_size ou cursor inválido)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente, inválido, expirado ou revogado",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "ROUTE_NOT_ALLOWED, ACTION_NOT_ALLOWED (list) ou MODULE_NOT_LICENSED (pesquisas)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "RATE_LIMIT_EXCEEDED",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiTokenAuth": []
+                    }
+                ],
+                "summary": "Listar respostas",
+                "tags": [
+                    "Surveys"
+                ]
+            }
+        },
+        "/public/v2/surveys/responses/{id}": {
+            "get": {
+                "description": "Retorna a resposta (mesmos campos da lista) com o comentário do cliente em `comment`: a pergunta, o texto e, quando o cliente respondeu por áudio, `audio_url` — link temporário de 24 horas, gerado a cada consulta (null se o áudio foi removido pela retenção). Áudio transcrito no painel traz a transcrição em `text`. `comment` é null quando o cliente não comentou.\n\nResposta inexistente no cliente responde 404 `NOT_FOUND`.",
+                "operationId": "GetSurveyResponseV2",
+                "parameters": [
+                    {
+                        "description": "id da resposta",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resposta",
+                        "schema": {
+                            "$ref": "#/definitions/SurveyResponseDetailResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente, inválido, expirado ou revogado",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "ROUTE_NOT_ALLOWED, ACTION_NOT_ALLOWED (read) ou MODULE_NOT_LICENSED (pesquisas)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "RATE_LIMIT_EXCEEDED",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiTokenAuth": []
+                    }
+                ],
+                "summary": "Detalhar resposta",
+                "tags": [
+                    "Surveys"
+                ]
+            }
+        },
+        "/public/v2/surveys/{id}": {
+            "get": {
+                "description": "Retorna a configuração da pesquisa e, em `stats`, os números do período: envios (`sent`), respondidas (`answered`, com nota), esperando resposta (`waiting`), sem resposta no prazo (`expired`), respostas fora da escala (`invalid`), taxa de resposta, média, quantas respostas teve cada nota (`distribution`), nas pesquisas NPS o NPS (`nps`: % de promotores, notas 9–10, menos % de detratores, notas 0–6) e nas CSAT a satisfação (`csat`: % das respostas nas duas notas mais altas da escala). As mesmas regras do relatório de Pesquisas do painel.\n\n**Período:** `from` e `to` (data e hora ISO 8601 com fuso), pela data de envio, até 12 meses. Sem período, os últimos 30 dias; só com um dos lados, 30 dias a partir dele (ou até ele).\n\nPesquisa inexistente ou excluída responde 404 `NOT_FOUND`.",
+                "operationId": "GetSurveyV2",
+                "parameters": [
+                    {
+                        "description": "id da pesquisa",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Início do período (ISO 8601 com fuso)",
+                        "in": "query",
+                        "name": "from",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Fim do período (ISO 8601 com fuso)",
+                        "in": "query",
+                        "name": "to",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pesquisa",
+                        "schema": {
+                            "$ref": "#/definitions/SurveyDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "VALIDATION_ERROR (from ou to inválido, período invertido ou acima de 12 meses)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente, inválido, expirado ou revogado",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "ROUTE_NOT_ALLOWED, ACTION_NOT_ALLOWED (read) ou MODULE_NOT_LICENSED (pesquisas)",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "RATE_LIMIT_EXCEEDED",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/Problem"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiTokenAuth": []
+                    }
+                ],
+                "summary": "Detalhar pesquisa",
+                "tags": [
+                    "Surveys"
+                ]
+            }
+        },
         "/public/v2/templates": {
             "get": {
                 "description": "Lista os templates HSM do WhatsApp (por padrão em ordem de nome). `id` é o identificador do template na Meta: o mesmo template aparece uma vez para cada instância da mesma conta do WhatsApp Business (WABA), com o `instance_id` de cada uma. Para enviar, use o par `id` + `instance_id`. Templates de instâncias excluídas não aparecem.\n\n`category`, `type` e `status` são os valores da Meta, em maiúsculas: `status` APPROVED, PENDING, REJECTED, FAILED, PAUSED, DISABLED, ARCHIVED; `category` MARKETING, UTILITY, AUTHENTICATION (templates antigos podem ter as categorias anteriores da Meta, como ACCOUNT_UPDATE); `type` TEXT, IMAGE, VIDEO, DOCUMENT. Só os APPROVED podem ser enviados.\n\n`params_count` é a quantidade de variáveis `{{N}}` do corpo. `media_url` é o link público da mídia de exemplo do cabeçalho, sem credenciais.\n\n**Filtros:** `instance_id`, `status`, `category` e `type` (sem diferenciar maiúsculas). Valor de `status`, `category` ou `type` fora dos listados acima responde 400.\n\n**Ordenação:** `sort` = `name` (padrão), `category` ou `status`, e `order` = `asc` (padrão) ou `desc`.\n\n**Paginação por cursor:** `page_size` (padrão 50, máximo 100) e `cursor` (o `pagination.next_cursor` da página anterior), com os mesmos filtros e a mesma ordenação. `next_cursor` null = acabou. `total` é o total do filtro e só vem na primeira página.",
@@ -8301,6 +9250,10 @@
         {
             "description": "Usuários do cliente com o ramal e o estado no chat (online, pausado, offline) e as filas de cada um | icon:UsersIcon",
             "name": "Users"
+        },
+        {
+            "description": "Pesquisas de satisfação (NPS, CSAT, CES e padrão) do chat e da URA: a configuração e os números de cada pesquisa, e as respostas com a nota, o contato, o atendente, a fila e o comentário | icon:StarIcon",
+            "name": "Surveys"
         }
     ],
     "x-webhook-events": [

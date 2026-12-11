@@ -62,8 +62,10 @@ type Client struct {
 	Conversations *ConversationsService
 	// Messages — template avulso (POST /messages), fora de conversa.
 	Messages *MessagesService
-	// Campaigns — campanhas de disparo: criar (grupos ou CSV), listar, iniciar, pausar, cancelar, remover e resultado por contato.
+	// Campaigns — campanhas de disparo: criar (lista de contatos ou grupos), listar, iniciar, pausar, cancelar, remover e resultado por contato.
 	Campaigns *CampaignsService
+	// Surveys — pesquisas de satisfação: configuração, números (NPS, CSAT, média) e respostas.
+	Surveys *SurveysService
 }
 
 // Erros de configuração do NewClient.
@@ -108,5 +110,6 @@ func NewClient(baseURL, token string, opts *Options) (*Client, error) {
 		Conversations: &ConversationsService{hc},
 		Messages:      &MessagesService{hc},
 		Campaigns:     &CampaignsService{hc},
+		Surveys:       &SurveysService{hc},
 	}, nil
 }

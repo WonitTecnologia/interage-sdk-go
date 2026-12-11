@@ -175,6 +175,26 @@ func TestCampanhaComContatosEChave(t *testing.T) {
 	}
 }
 
+func TestRespostasDePesquisa(t *testing.T) {
+	de := time.Date(2026, 11, 1, 0, 0, 0, 0, time.FixedZone("BRT", -3*3600))
+	cli := servidor(t, func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if r.URL.Path != "/api/public/v2/surveys/responses" || q.Get("from") != "2026-11-01T00:00:00-03:00" ||
+			q.Get("min_score") != "0" || q.Get("max_score") != "6" || q.Get("status") != "answered" || q.Has("score") {
+			t.Errorf("%s %s", r.URL.Path, r.URL.RawQuery)
+		}
+		w.Write([]byte(`{"data":[{"id":"r1","status":"answered","score":4,"nps_category":"detractor","survey":{"id":"s1","kind":"nps"}}],
+			"pagination":{"next_cursor":null,"page_size":50,"total":1}}`))
+	})
+	zero, seis := 0, 6
+	p, err := cli.Surveys.ListResponses(context.Background(), ListSurveyResponsesParams{
+		From: de, To: de.AddDate(0, 1, 0), Status: "answered", MinScore: &zero, MaxScore: &seis,
+	})
+	if err != nil || len(p.Items) != 1 || p.Items[0].Score == nil || *p.Items[0].Score != 4 || p.Items[0].Survey.Kind != "nps" {
+		t.Fatalf("%+v %v", p, err)
+	}
+}
+
 func TestDeleteSemCorpo(t *testing.T) {
 	cli := servidor(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodDelete || r.URL.Query().Get("force") != "true" {

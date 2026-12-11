@@ -1020,6 +1020,169 @@ type SipCredentials struct {
 	Domain   string `json:"domain"` // o domínio SIP (registrar)
 }
 
+// Survey é uma pesquisa de satisfação.
+type Survey struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// nps, csat, ces ou standard (nota simples)
+	// Valores: nps, csat, ces, standard.
+	Kind string `json:"kind"`
+	// chat (enviada na conversa) ou voice (na URA, ao fim da ligação)
+	// Valores: chat, voice.
+	Type   string      `json:"type"`
+	Active bool        `json:"active"`
+	Scale  SurveyScale `json:"scale"`
+	// Texto da pergunta: no chat, a mensagem enviada; na voz, o texto falado. null quando a
+	// pergunta da voz é um áudio gravado.
+	Message *string `json:"message"`
+	// Pergunta feita depois da nota (só no chat). null quando desligada.
+	FollowUpQuestion *string   `json:"follow_up_question"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+}
+
+// SurveyCSAT é a satisfação do período.
+type SurveyCSAT struct {
+	// % das respostas nas duas notas mais altas da escala, de 0 a 100. null sem resposta.
+	Score     *int  `json:"score"`
+	Satisfied int64 `json:"satisfied"`
+}
+
+// SurveyDetail é a pesquisa com os números do período.
+type SurveyDetail struct {
+	Survey
+	Stats SurveyStats `json:"stats"`
+}
+
+// SurveyNPS é o Net Promoter Score do período.
+type SurveyNPS struct {
+	// % de promotores menos % de detratores, de -100 a 100. null sem resposta.
+	Score      *int  `json:"score"`
+	Promoters  int64 `json:"promoters"`
+	Passives   int64 `json:"passives"`
+	Detractors int64 `json:"detractors"`
+}
+
+// SurveyResponse é um envio de pesquisa.
+type SurveyResponse struct {
+	ID     string               `json:"id"`
+	Survey SurveyResponseSurvey `json:"survey"`
+	// sent (esperando a resposta), answered (com nota), expired (o prazo acabou) ou invalid
+	// (resposta fora da escala em todas as tentativas).
+	// Valores: sent, answered, expired, invalid.
+	Status string `json:"status"`
+	// null sem resposta.
+	Score *int `json:"score"`
+	// Só nas pesquisas NPS com nota: promoter (9–10), passive (7–8) ou detractor (0–6).
+	// Valores: promoter, passive, detractor.
+	NpsCategory *string               `json:"nps_category"`
+	Contact     SurveyResponseContact `json:"contact"`
+	// Canal da conversa (whatsapp, instagram, facebook, webchat…) ou voice na URA.
+	Channel      *string                     `json:"channel"`
+	Conversation *SurveyResponseConversation `json:"conversation"`
+	Agent        *SurveyResponseAgent        `json:"agent"`
+	Queue        *SurveyResponseQueue        `json:"queue"`
+	// O cliente respondeu à pergunta depois da nota (texto ou áudio). O comentário vem no
+	// detalhe (GET /surveys/responses/{id}).
+	HasComment bool       `json:"has_comment"`
+	SentAt     time.Time  `json:"sent_at"`
+	AnsweredAt *time.Time `json:"answered_at"`
+}
+
+// SurveyResponseAgent é quem atendeu antes da pesquisa (nome do momento do atendimento).
+type SurveyResponseAgent struct {
+	ID   *string `json:"id"`
+	Name *string `json:"name"`
+}
+
+// SurveyResponseComment é a resposta à pergunta depois da nota.
+type SurveyResponseComment struct {
+	Question *string `json:"question"`
+	// Texto do cliente, ou a transcrição do áudio quando foi transcrito no painel.
+	Text     *string `json:"text"`
+	HasAudio bool    `json:"has_audio"`
+	// Link temporário do áudio (24 horas). null sem áudio ou com o áudio removido pela retenção.
+	AudioURL       *string    `json:"audio_url"`
+	AudioExpiresAt *time.Time `json:"audio_expires_at"`
+}
+
+// SurveyResponseContact é quem recebeu a pesquisa.
+type SurveyResponseContact struct {
+	// id do contato (GET /contacts/{id}); null quando a pesquisa não veio de uma conversa com
+	// contato cadastrado (ex.: pesquisa de voz).
+	ID    *string `json:"id"`
+	Name  *string `json:"name"`
+	Phone string  `json:"phone"`
+}
+
+// SurveyResponseConversation é a conversa em que a pesquisa foi enviada.
+type SurveyResponseConversation struct {
+	Protocol string `json:"protocol"`
+}
+
+// SurveyResponseDetail é a resposta com o comentário.
+type SurveyResponseDetail struct {
+	SurveyResponse
+	// null quando o cliente não comentou.
+	Comment *SurveyResponseComment `json:"comment"`
+}
+
+// SurveyResponseQueue é a fila de chat do atendimento.
+type SurveyResponseQueue struct {
+	// id da fila (GET /queues); null quando a fila foi excluída.
+	ID   *string `json:"id"`
+	Name *string `json:"name"`
+}
+
+// SurveyResponseSurvey é a pesquisa de uma resposta.
+type SurveyResponseSurvey struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Valores: nps, csat, ces, standard.
+	Kind string `json:"kind"`
+	// Valores: chat, voice.
+	Type  string      `json:"type"`
+	Scale SurveyScale `json:"scale"`
+}
+
+// SurveyScale é o intervalo das notas da pesquisa.
+type SurveyScale struct {
+	From int `json:"from"`
+	To   int `json:"to"`
+}
+
+// SurveyScoreCount é quantas respostas tiveram a nota.
+type SurveyScoreCount struct {
+	Score int   `json:"score"`
+	Count int64 `json:"count"`
+}
+
+// SurveyStats são os números da pesquisa no período.
+type SurveyStats struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+	// Envios no período (todas as situações).
+	Sent int64 `json:"sent"`
+	// Envios com nota.
+	Answered int64 `json:"answered"`
+	// Sem nota, ainda esperando a resposta.
+	Waiting int64 `json:"waiting"`
+	// Sem nota, o prazo de resposta acabou.
+	Expired int64 `json:"expired"`
+	// Sem nota, o cliente respondeu fora da escala em todas as tentativas.
+	Invalid int64 `json:"invalid"`
+	// % de respondidas sobre enviadas, com uma casa.
+	ResponseRate float64 `json:"response_rate"`
+	// Média das notas, com duas casas. null sem resposta.
+	AverageScore *float64 `json:"average_score"`
+	// Quantas respostas teve cada nota da escala, da maior para a menor.
+	Distribution []SurveyScoreCount `json:"distribution"`
+	// Só nas pesquisas NPS; null nas outras.
+	Nps *SurveyNPS `json:"nps"`
+	// Só nas pesquisas CSAT; null nas outras.
+	Csat *SurveyCSAT `json:"csat"`
+}
+
 // Template é um template HSM na v2.
 type Template struct {
 	ID          string    `json:"id"`
